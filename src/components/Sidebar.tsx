@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Database, FileText, HardDriveDownload, LayoutGrid, Loader2, Lock, Plus, Receipt, ShieldCheck, Warehouse } from 'lucide-react'
+import { Database, FileText, HardDriveDownload, House, LayoutGrid, Loader2, Lock, Plus, Receipt, ShieldCheck, Warehouse } from 'lucide-react'
 import { formatCompact, type GarageData } from '../data'
 import { summarize } from '../store'
 import { downloadBackup } from '../api'
 import { useAuth } from '../auth/context'
+import { useHubUrl } from '../hub'
 import { Plate } from './ui'
 
 export const TRANSACTIONS = '__transactions'
@@ -21,6 +22,7 @@ export function Sidebar({
   onAddVehicle: () => void
 }) {
   const { lock } = useAuth()
+  const hubUrl = useHubUrl()
   const [exporting, setExporting] = useState(false)
   const [backingUp, setBackingUp] = useState(false)
 
@@ -71,6 +73,11 @@ export function Sidebar({
       </div>
 
       <nav className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto lg:pb-0">
+        {hubUrl && (
+          <a href={hubUrl} className={`${item(false)} shrink-0 lg:shrink`}>
+            <House className="size-4" /> Dashboard
+          </a>
+        )}
         <button className={`${item(current === null)} shrink-0 lg:shrink`} onClick={() => onSelect(null)}>
           <LayoutGrid className="size-4" /> Overview
         </button>

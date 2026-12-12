@@ -47,6 +47,8 @@ export function createApiHandler(dbPath) {
       const done = (extra = {}) => json(res, 200, { ...store.getAll(d), ...extra })
 
       if (resource === 'health') return json(res, 200, { ok: true }), true
+      // Public runtime settings for the UI. HUB_URL (optional) adds a "Dashboard" link back to a hub page.
+      if (resource === 'config' && method === 'GET') return json(res, 200, { hubUrl: process.env.HUB_URL || null }), true
       if (resource === 'auth') return json(res, 200, await auth.handle(id, method, req, () => readBody(req))), true
 
       // Every data route below requires an unlocked session.

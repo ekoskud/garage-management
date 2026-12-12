@@ -1,5 +1,7 @@
 // Shared fetch helper for the Garasi server. Attaches the PIN session token and
 // reports when the server says the session is locked or expired.
+// BASE_URL is "./" in the local build, giving "./api": resolved against the page URL, so it
+// follows whatever path prefix the app is served under (e.g. /garasi/api behind a proxy).
 const API = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`
 const TOKEN_KEY = 'garasi-session'
 

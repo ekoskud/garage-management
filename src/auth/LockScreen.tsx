@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Warehouse } from 'lucide-react'
+import { House, Warehouse } from 'lucide-react'
 import { ApiError, PIN_LENGTH, api, pinProblem, session } from '../api'
 import { PinPad } from './PinPad'
+import { useHubUrl } from '../hub'
 
 function Shell({ title, subtitle, children }: { title: string; subtitle: ReactNode; children: ReactNode }) {
+  const hubUrl = useHubUrl()
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-10 bg-ink px-6 py-12 text-paper">
       <div className="flex flex-col items-center gap-4 text-center">
@@ -16,6 +18,11 @@ function Shell({ title, subtitle, children }: { title: string; subtitle: ReactNo
         </div>
       </div>
       {children}
+      {hubUrl && (
+        <a href={hubUrl} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-paper/70 transition hover:bg-white/5 hover:text-paper">
+          <House className="size-4" /> Dashboard
+        </a>
+      )}
     </div>
   )
 }

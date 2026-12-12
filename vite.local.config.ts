@@ -21,7 +21,8 @@ function fillHtmlSlots(): Plugin {
 }
 
 export default defineConfig({
-  base: '/',
+  // Relative asset URLs so the same build works at "/" and behind a path prefix (e.g. /garasi/).
+  base: './',
   plugins: [react(), tailwindcss(), fillHtmlSlots()],
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   build: { outDir: 'dist', emptyOutDir: true },
