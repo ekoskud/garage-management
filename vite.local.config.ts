@@ -1,0 +1,28 @@
+// Build config for the standalone Windows/desktop app (npm run build:local).
+// Kept separate from vite.config.ts so it doesn't depend on Figma Make files.
+import { defineConfig, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import path from 'node:path'
+
+function fillHtmlSlots(): Plugin {
+  const slots: Record<string, string> = {
+    'figma:lang': 'en',
+    'figma:title': 'Garasi — Personal Garage',
+    'figma:head-end': '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />\n    <meta name="theme-color" content="#17171b" />',
+  }
+  return {
+    name: 'garasi-html-slots',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) => html.replace(/<!-- (figma:[a-z-]+) -->/g, (_, k: string) => slots[k] ?? ''),
+    },
+  }
+}
+
+export default defineConfig({
+  base: '/',
+  plugins: [react(), tailwindcss(), fillHtmlSlots()],
+  resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+  build: { outDir: 'dist', emptyOutDir: true },
+})

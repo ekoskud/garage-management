@@ -1,0 +1,82 @@
+// HTTP handler for /api/*. Works both as a Vite dev middleware and inside the
+// standalone server (server.mjs), so the preview and the Windows app run the same code.
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import * as store from './db.mjs'
+import { createAuth } from './auth.mjs'
+
+const json = (res, status, body) => {
+  res.statusCode = status
+  res.setHeader('Content-Type', 'application/json; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-store')
+  res.end(JSON.stringify(body))
+}
+
+async function readBody(req) {
+  const chunks = []
+  let size = 0
+  for await (const c of req) {
+    size += c.length
+    if (size > 20 * 1024 * 1024) throw new store.HttpError(413, 'Request too large')
+    chunks.push(c)
+  }
+  if (!chunks.length) return {}
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw new store.HttpError(400, 'Invalid JSON')
+  }
+}
+
+export function createApiHandler(dbPath) {
+  let db
+  const getDb = () => (db ??= store.openDatabase(dbPath))
+  const auth = createAuth(getDb)
+
+  /** Returns true if the request was handled. */
+  return async function handle(req, res) {
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    const at = url.pathname.indexOf('/api/')
+    if (at === -1) return false
+    const parts = url.pathname.slice(at + 5).split('/').filter(Boolean).map(decodeURIComponent)
+    const method = req.method ?? 'GET'
+    const [resource, id] = parts
+
+    try {
+      const d = getDb()
+      const done = (extra = {}) => json(res, 200, { ...store.getAll(d), ...extra })
+
+      if (resource === 'health') return json(res, 200, { ok: true }), true
+      if (resource === 'auth') return json(res, 200, await auth.handle(id, method, req, () => readBody(req))), true
+
+      // Every data route below requires an unlocked session.
+      auth.requireSession(req)
+      if (resource === 'data' && method === 'GET') return done(), true
+
+      if (resource === 'vehicles') {
+        if (method === 'POST' && !id) return done({ id: store.createVehicle(d, await readBody(req)) }), true
+        if (method === 'PUT' && id) return done({ id: store.updateVehicle(d, id, await readBody(req)) }), true
+        if (method === 'DELETE' && id) return store.deleteVehicle(d, id), done(), true
+      }
+      if (resource === 'expenses') {
+        if (method === 'POST' && !id) return done({ id: store.createExpense(d, await readBody(req)) }), true
+        if (method === 'PUT' && id) return done({ id: store.updateExpense(d, id, await readBody(req)) }), true
+        if (method === 'DELETE' && id) return store.deleteExpense(d, id), done(), true
+      }
+      if (resource === 'backup' && method === 'GET') {
+        const bytes = store.backupBytes(d, join(tmpdir(), `garasi-backup-${process.pid}-${Date.now()}.db`))
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/vnd.sqlite3')
+        res.setHeader('Content-Disposition', `attachment; filename="garage-${new Date().toISOString().slice(0, 10)}.db"`)
+        res.end(bytes)
+        return true
+      }
+      json(res, 404, { error: 'Not found' })
+    } catch (e) {
+      const status = e instanceof store.HttpError ? e.status : 500
+      if (status === 500) console.error('[garasi api]', e)
+      json(res, status, { error: status === 500 ? 'Database error: ' + (e?.message ?? e) : e.message, retryAfter: e?.retryAfter })
+    }
+    return true
+  }
+}

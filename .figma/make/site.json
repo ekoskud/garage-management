@@ -1,0 +1,11 @@
+{
+  "description": "Organize and manage personal garage data in one place, making it easy for vehicle owners to keep track of their collection and related information.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "Garasi — Personal Garage"
+}
