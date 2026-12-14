@@ -1115,6 +1115,16 @@
     .toolbar select.input {
       flex: 1 1 120px;
       min-width: 0;
+      padding-right: 28px;
+      background-position: right 10px center;
+    }
+    /* "All categories" / "Semua kategori" is the longest default label; give it the extra room. */
+    .toolbar select.input.cat-filter {
+      flex-grow: 1.5;
+    }
+    /* Vehicle names are long ("Semua kendaraan"); the vehicle filter gets its own row. */
+    .toolbar select.input.vehicle-filter {
+      flex-basis: 100%;
     }
   }
   .pager {

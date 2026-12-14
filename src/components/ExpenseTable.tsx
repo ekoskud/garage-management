@@ -144,7 +144,7 @@ export function ExpenseTable({
           />
         </label>
         {showVehicle && (
-          <select className="input" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label={t('table.filterVehicle')}>
+          <select className="input vehicle-filter" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label={t('table.filterVehicle')}>
             <option value="">{t('table.allVehicles')}</option>
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
@@ -153,7 +153,7 @@ export function ExpenseTable({
             ))}
           </select>
         )}
-        <select className="input" value={category ?? ''} onChange={(e) => onCategory(e.target.value || null)} aria-label={t('table.filterCategory')}>
+        <select className="input cat-filter" value={category ?? ''} onChange={(e) => onCategory(e.target.value || null)} aria-label={t('table.filterCategory')}>
           <option value="">{t('table.allCategories')}</option>
           {categories.map((c) => (
             <option key={c} value={c}>
