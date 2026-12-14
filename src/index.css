@@ -581,6 +581,15 @@
     background: var(--ds-surface-3);
     color: var(--ds-ink);
   }
+  /* Final "Yes, delete" of a confirmation. Text uses --ds-surface so it stays readable on the light dark-mode --ds-bad. */
+  .btn.danger {
+    background: var(--ds-bad);
+    border-color: var(--ds-bad);
+    color: var(--ds-surface);
+  }
+  .btn.danger:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
   .btn.danger-text {
     background: transparent;
     color: var(--ds-bad);
@@ -1519,6 +1528,58 @@
   }
   .auth-form .btn.full {
     margin-top: 6px;
+  }
+
+  /* Destructive confirmation outside Settings: same look as .settings .set-confirm (see confirm.tsx). */
+  .inline-confirm {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--ds-bad) 30%, var(--ds-line));
+    background: var(--ds-bad-soft);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ds-ink-2);
+  }
+  .inline-confirm > svg,
+  .confirm-body > svg {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    flex: none;
+    color: var(--ds-bad);
+  }
+  .inline-confirm-actions {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .confirm-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ds-ink-2);
+  }
+  @media (max-width: 899px) {
+    .inline-confirm {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .inline-confirm > svg {
+      display: none;
+    }
+    .inline-confirm-actions {
+      grid-column: 1;
+    }
+    .inline-confirm-actions > .btn {
+      flex: 1;
+    }
   }
 
   /* ===== Settings page (Ledger Suite; keep identical in shared.css and Garasi index.css).

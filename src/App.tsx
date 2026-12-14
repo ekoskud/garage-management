@@ -12,6 +12,7 @@ import { VehicleView } from './components/VehicleView'
 import { ExpenseTable } from './components/ExpenseTable'
 import { ExpenseForm, VehicleForm } from './components/Forms'
 import { Modal, PageHead } from './components/ui'
+import { ConfirmDialog, type ConfirmRequest } from './components/confirm'
 import { useT } from './i18n'
 
 type Dialog =
@@ -27,6 +28,7 @@ export default function App() {
   const [dialog, setDialog] = useState<Dialog>(null)
   const [txCategory, setTxCategory] = useState<string | null>(null)
   const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null)
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null)
   const close = () => setDialog(null)
 
   useEffect(() => {
@@ -77,11 +79,14 @@ export default function App() {
     setCurrent(id)
     window.scrollTo({ top: 0 })
   }
-  const confirmDelete = async (e: Expense) => {
-    if (!confirm(t('confirm.deleteExpense', { name: e.description || cat(e.category) }))) return false
-    await attempt(() => garage.deleteExpense(e.id), t('toast.expenseDeleted')).catch(() => {})
-    return true
-  }
+  const deleteExpense = (e: Expense) => attempt(() => garage.deleteExpense(e.id), t('toast.expenseDeleted'))
+  const confirmDelete = (e: Expense) =>
+    setAsk({
+      title: t('confirm.deleteExpenseTitle'),
+      message: t('confirm.deleteExpense', { name: e.description || cat(e.category) }),
+      confirmLabel: t('confirm.yesDelete'),
+      run: () => deleteExpense(e),
+    })
 
   // Which page is showing: a vehicle id, one of the page constants, or null for the overview.
   const view = current === TRANSACTIONS || current === SECURITY || current === VEHICLES ? current : (vehicle?.id ?? null)
@@ -133,13 +138,14 @@ export default function App() {
             onEdit={(e) => setDialog({ kind: 'expense', expense: e })}
             onDelete={confirmDelete}
             onEditVehicle={() => setDialog({ kind: 'vehicle', vehicle })}
-            onDeleteVehicle={() => {
-              if (confirm(t('confirm.deleteVehicle', { name: vehicle.name }))) {
-                attempt(() => garage.deleteVehicle(vehicle.id), t('toast.vehicleDeleted'))
-                  .then(() => select(null))
-                  .catch(() => {})
-              }
-            }}
+            onDeleteVehicle={() =>
+              setAsk({
+                title: t('confirm.deleteVehicleTitle'),
+                message: t('confirm.deleteVehicle', { name: vehicle.name }),
+                confirmLabel: t('confirm.yesDelete'),
+                run: () => attempt(() => garage.deleteVehicle(vehicle.id), t('toast.vehicleDeleted')).then(() => select(null)),
+              })
+            }
           />
         ) : (
           <Overview
@@ -196,13 +202,16 @@ export default function App() {
             onDelete={
               dialog.expense
                 ? async () => {
-                    if (await confirmDelete(dialog.expense!)) close()
+                    await deleteExpense(dialog.expense!)
+                    close()
                   }
                 : undefined
             }
           />
         </Modal>
       )}
+
+      {ask && <ConfirmDialog request={ask} onClose={() => setAsk(null)} />}
     </div>
   )
 }

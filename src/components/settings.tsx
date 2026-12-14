@@ -1,8 +1,7 @@
 // Ledger Suite Settings building blocks. Class names match the vanilla apps' markup, so the shared
 // `.settings`-scoped CSS in index.css renders them the same way in every app.
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { TriangleAlert } from 'lucide-react'
-import { useT } from '../i18n'
+import type { ReactNode } from 'react'
+import { InlineConfirm } from './confirm'
 
 export function SettingsStack({ children }: { children: ReactNode }) {
   return <div className="settings">{children}</div>
@@ -76,59 +75,15 @@ export function SettingsRow({
   )
 }
 
-/**
- * Inline confirmation strip for a destructive action (the Settings standard; never window.confirm).
- * Focus moves to the confirm button; Cancel and Escape call onCancel and return focus to the trigger.
- */
-export function SettingsConfirm({
-  message,
-  confirmLabel,
-  onConfirm,
-  onCancel,
-  busy,
-}: {
+/** Inline confirmation strip for a destructive action in Settings (styled by the shared .set-confirm CSS). */
+export function SettingsConfirm(props: {
   message: ReactNode
   confirmLabel: string
   onConfirm: () => void
   onCancel: () => void
   busy?: boolean
 }) {
-  const { t } = useT()
-  const msgId = useId()
-  const confirmBtn = useRef<HTMLButtonElement>(null)
-  const opener = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    opener.current = document.activeElement as HTMLElement | null
-    confirmBtn.current?.focus()
-  }, [])
-
-  const cancel = () => {
-    const el = opener.current
-    onCancel()
-    requestAnimationFrame(() => el?.isConnected && el.focus())
-  }
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation()
-      cancel()
-    }
-  }
-
-  return (
-    <div className="set-confirm" role="alertdialog" aria-labelledby={msgId} onKeyDown={onKey}>
-      <TriangleAlert aria-hidden="true" />
-      <p id={msgId}>{message}</p>
-      <div className="set-confirm-actions">
-        <button ref={confirmBtn} type="button" className="btn danger sm" onClick={onConfirm} disabled={busy}>
-          {confirmLabel}
-        </button>
-        <button type="button" className="btn ghost sm" onClick={cancel}>
-          {t('common.cancel')}
-        </button>
-      </div>
-    </div>
-  )
+  return <InlineConfirm {...props} className="set-confirm" />
 }
 
 /** Segmented control: a labelled group of toggle buttons (aria-pressed), exactly one selected. */

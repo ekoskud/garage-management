@@ -41,7 +41,19 @@ export function CategoryBar({ categories, total, height = 'h-2' }: { categories:
   )
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  role = 'dialog',
+  describedBy,
+}: {
+  title: string
+  onClose: () => void
+  children: ReactNode
+  role?: 'dialog' | 'alertdialog'
+  describedBy?: string
+}) {
   const titleId = useId()
   const sheet = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
@@ -81,7 +93,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 
   return (
     <div className="scrim" onMouseDown={onClose}>
-      <div ref={sheet} className="sheet" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={sheet} className="sheet" onMouseDown={(e) => e.stopPropagation()} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy}>
         <div className="sheet-head">
           <h2 id={titleId}>{title}</h2>
           <button type="button" onClick={onClose} className="iconbtn sm -mr-1.5 border-transparent bg-transparent" aria-label={t('common.close')}>

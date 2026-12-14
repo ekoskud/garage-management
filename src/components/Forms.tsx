@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { CATEGORIES, type Expense, type Powertrain, type Vehicle, type VehicleType } from '../data'
 import { Field, catStyle } from './ui'
+import { InlineConfirm } from './confirm'
 import { useT } from '../i18n'
 
 /** Submit helper: shows a busy state and keeps the dialog open with the error if saving fails. */
@@ -109,8 +110,12 @@ export function ExpenseForm({
   suggestedOdometer?: (vehicleId: string) => number
   onSubmit: (e: Omit<Expense, 'id'> & { id?: string }) => Promise<void> | void
   onCancel: () => void
-  onDelete?: () => void
+  /** Deletes the expense being edited; the form asks for confirmation first. A rejection keeps the form open. */
+  onDelete?: () => Promise<void>
 }) {
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const deleteBtn = useRef<HTMLButtonElement>(null)
   const [vehicleId, setVehicleId] = useState(initial?.vehicleId ?? defaultVehicleId ?? vehicles[0]?.id ?? '')
   const [date, setDate] = useState(initial?.date ?? new Date().toISOString().slice(0, 10))
   const [category, setCategory] = useState(initial?.category ?? 'Service')
@@ -181,9 +186,34 @@ export function ExpenseForm({
         </div>
       </Field>
       <FormError error={error} />
+      {onDelete && confirmingDelete && (
+        <InlineConfirm
+          className="inline-confirm col-span-2"
+          message={t('confirm.deleteExpense', { name: initial?.description || cat(initial?.category ?? '') })}
+          confirmLabel={t('confirm.yesDelete')}
+          busy={deleting}
+          onConfirm={async () => {
+            setDeleting(true)
+            try {
+              await onDelete()
+            } catch {
+              // The app shows the error as a toast; keep the strip so the user can retry or cancel.
+              setDeleting(false)
+            }
+          }}
+          onCancel={() => setConfirmingDelete(false)}
+          trigger={deleteBtn}
+        />
+      )}
       <div className="form-actions col-span-2">
         {onDelete && (
-          <button type="button" className="btn danger-text mr-auto" onClick={onDelete}>
+          <button
+            ref={deleteBtn}
+            type="button"
+            className="btn danger-text mr-auto"
+            onClick={() => setConfirmingDelete(true)}
+            aria-expanded={confirmingDelete}
+          >
             {t('common.delete')}
           </button>
         )}
