@@ -205,7 +205,7 @@ export const en = {
   'settings.lockNowDesc': 'Sign out on this device. Your PIN unlocks it again.',
   'settings.data': 'Data & backup',
   'settings.about': 'About',
-  'settings.aboutDesc': 'Part of Ledger Suite. Your data stays on your own server.',
+  'settings.aboutDesc': 'Part of NyuciYuk Suite. Your data stays on your own server.',
   'settings.appName': 'Garasi',
   'settings.devices': 'Other devices',
   'settings.devicesCount': { one: '{count} other browser is unlocked.', other: '{count} other browsers are unlocked.' },

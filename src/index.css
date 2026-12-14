@@ -1509,13 +1509,14 @@
       display: none;
     }
   }
-  /* PIN sign-in: one masked field, the same as Balance Sheet and Kartu Kredit */
+  /* PIN fields on the lock screen and in Settings: the same as Balance Sheet and Kartu Kredit (shared.css input.pin) */
   .auth-form {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
-  .auth-form .input.pin {
+  .auth-form .input.pin,
+  .settings .input.pin {
     height: 56px;
     font-size: 22px;
     text-align: center;
@@ -1523,7 +1524,8 @@
     padding: 0 12px 0 calc(12px + 0.6em);
     font-variant-numeric: tabular-nums;
   }
-  .auth-form .input.pin::placeholder {
+  .auth-form .input.pin::placeholder,
+  .settings .input.pin::placeholder {
     letter-spacing: 0.6em;
   }
   .auth-form .btn.full {

@@ -191,7 +191,7 @@ export const id: Messages = {
   'settings.lockNowDesc': 'Keluar dari perangkat ini. Buka lagi dengan PIN Anda.',
   'settings.data': 'Data & cadangan',
   'settings.about': 'Tentang',
-  'settings.aboutDesc': 'Bagian dari Ledger Suite. Data Anda tetap di server Anda sendiri.',
+  'settings.aboutDesc': 'Bagian dari NyuciYuk Suite. Data Anda tetap di server Anda sendiri.',
   'settings.appName': 'Garasi',
   'settings.devices': 'Perangkat lain',
   'settings.devicesCount': { other: '{count} browser lain sedang terbuka kuncinya.' },

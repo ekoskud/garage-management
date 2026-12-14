@@ -56,6 +56,7 @@ function PinInput({
         inputMode="numeric"
         autoComplete="off"
         maxLength={PIN_LENGTH}
+        placeholder="••••••"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         autoFocus={autoFocus}
