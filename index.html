@@ -8,11 +8,12 @@
     <meta name="theme-color" content="#F3F2EE" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0A0B0A" media="(prefers-color-scheme: dark)" />
     <title><!-- figma:title --></title>
-    <!-- Apply the saved Light/Dark choice before first paint (no flash). -->
+    <!-- Apply the saved Light/Dark choice and the suite language before first paint (no flash). -->
     <script>
       try {
         var t = localStorage.getItem('garasi-theme')
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t)
+        if (localStorage.getItem('suite-lang') === 'id') document.documentElement.lang = 'id'
       } catch (e) {}
     </script>
     <!-- figma:head-end -->

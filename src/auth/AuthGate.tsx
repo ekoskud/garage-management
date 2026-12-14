@@ -4,6 +4,7 @@ import { Database, Loader2, RefreshCw } from 'lucide-react'
 import { api, onSessionLocked, session } from '../api'
 import { AuthContext } from './context'
 import { LoginScreen, SetupScreen } from './LockScreen'
+import { useT, type Key, type Vars } from '../i18n'
 
 interface Status {
   pinSet: boolean
@@ -18,7 +19,9 @@ const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'mouse
 export function AuthGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  // Kept as a message key so it follows language changes while shown.
+  const [notice, setNotice] = useState<{ key: Key; vars?: Vars } | null>(null)
+  const { t } = useT()
   const lastActive = useRef(Date.now())
 
   const refresh = useCallback(async () => {
@@ -36,7 +39,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     refresh()
   }, [refresh])
 
-  const lock = useCallback((message?: string) => {
+  const lock = useCallback((message?: { key: Key; vars?: Vars }) => {
     api('/auth/logout', 'POST').catch(() => {})
     session.clear()
     setNotice(message ?? null)
@@ -46,7 +49,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   // Server rejected the session (expired, or PIN changed elsewhere).
   useEffect(() => {
     onSessionLocked(() => {
-      setNotice('Your session ended. Enter your PIN to continue.')
+      setNotice({ key: 'auth.sessionEnded' })
       setStatus((s) => (s ? { ...s, authenticated: false, lockedFor: 0 } : s))
     })
     return () => onSessionLocked(null)
@@ -61,7 +64,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     const mark = () => (lastActive.current = Date.now())
     ACTIVITY_EVENTS.forEach((ev) => window.addEventListener(ev, mark, { passive: true }))
     const check = () => {
-      if (Date.now() - lastActive.current > minutes * 60_000) lock(`Locked after ${minutes} minutes of inactivity.`)
+      if (Date.now() - lastActive.current > minutes * 60_000) lock({ key: 'auth.lockedIdle', vars: { count: minutes } })
     }
     const timer = setInterval(check, 10_000)
     document.addEventListener('visibilitychange', check)
@@ -90,15 +93,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
               <Database className="size-5" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold tracking-[-0.02em]">Can't reach Garasi</h1>
+              <h1 className="text-lg font-semibold tracking-[-0.02em]">{t('err.cantReach')}</h1>
               <p className="mt-1 text-sm text-muted">{error}</p>
             </div>
             <button type="button" className="btn primary" onClick={refresh}>
-              <RefreshCw /> Try again
+              <RefreshCw /> {t('common.tryAgain')}
             </button>
           </div>
         ) : (
-          <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading" />
+          <Loader2 className="size-6 animate-spin text-muted" aria-label={t('common.loading')} />
         )}
       </div>
     )
@@ -109,6 +112,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
     refresh()
   }
   if (!status.pinSet) return <SetupScreen onDone={unlock} />
-  if (!status.authenticated) return <LoginScreen notice={notice} initialLockout={status.lockedFor} onUnlocked={unlock} />
+  if (!status.authenticated) return <LoginScreen notice={notice && t(notice.key, notice.vars)} initialLockout={status.lockedFor} onUnlocked={unlock} />
   return <AuthContext.Provider value={ctx}>{children}</AuthContext.Provider>
 }

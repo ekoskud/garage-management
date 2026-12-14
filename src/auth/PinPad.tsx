@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Delete, ArrowRight } from 'lucide-react'
 import { PIN_LENGTH } from '../api'
+import { useT } from '../i18n'
 
 /**
  * 6-digit numeric keypad with PIN dots. Submits automatically on the 6th digit.
@@ -19,6 +20,7 @@ export function PinPad({
   disabled?: boolean
   error?: boolean
 }) {
+  const { t } = useT()
   const add = (d: string) => {
     if (disabled || value.length >= PIN_LENGTH) return
     const next = value + d
@@ -52,7 +54,7 @@ export function PinPad({
         className={`pin-dots ${error ? 'err animate-[shake_0.35s]' : ''}`}
         role="status"
         aria-live="polite"
-        aria-label={`${value.length} of ${PIN_LENGTH} digits entered`}
+        aria-label={t('pin.digitsEntered', { count: value.length, total: PIN_LENGTH })}
       >
         {Array.from({ length: PIN_LENGTH }, (_, i) => (
           <span key={i} className={i < value.length ? 'on' : ''} />
@@ -64,13 +66,13 @@ export function PinPad({
             {d}
           </button>
         ))}
-        <button type="button" className="quiet" onClick={() => onChange(value.slice(0, -1))} disabled={disabled || !value} aria-label="Delete digit">
+        <button type="button" className="quiet" onClick={() => onChange(value.slice(0, -1))} disabled={disabled || !value} aria-label={t('pin.deleteDigit')}>
           <Delete />
         </button>
         <button type="button" onClick={() => add('0')} disabled={disabled}>
           0
         </button>
-        <button type="button" className="go" onClick={() => onSubmit(value)} disabled={disabled || value.length < PIN_LENGTH} aria-label="Continue">
+        <button type="button" className="go" onClick={() => onSubmit(value)} disabled={disabled || value.length < PIN_LENGTH} aria-label={t('pin.continue')}>
           <ArrowRight />
         </button>
       </div>

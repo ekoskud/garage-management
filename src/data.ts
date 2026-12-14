@@ -1,3 +1,5 @@
+import { getLocale } from './i18n'
+
 export type VehicleType = 'car' | 'motorcycle'
 export type Powertrain = 'EV' | 'Diesel' | 'Gasoline' | 'Hybrid'
 
@@ -46,5 +48,8 @@ export const formatCompact = (n: number) => {
   return String(n)
 }
 export const formatKm = (n: number) => `${idr.format(n)} km`
+// Dates follow the UI language (en-US / id-ID); money and km formatting stay the same in every language.
 export const formatDate = (d: string) =>
-  new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  new Date(d + 'T00:00:00').toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
+export const formatMonthYear = (d: string) =>
+  new Date(d.slice(0, 7) + '-01T00:00:00').toLocaleDateString(getLocale(), { month: 'short', year: 'numeric' })

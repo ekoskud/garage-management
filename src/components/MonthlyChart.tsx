@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { formatCompact, formatIDR } from '../data'
+import { useT } from '../i18n'
 
 export function MonthlyChart({ data }: { data: { key: string; total: number }[] }) {
   const [hover, setHover] = useState<number | null>(null)
-  if (!data.length) return <div className="py-10 text-center text-sm text-muted">No expenses yet.</div>
+  const { t, locale } = useT()
+  if (!data.length) return <div className="py-10 text-center text-sm text-muted">{t('empty.expenses')}</div>
   const max = Math.max(...data.map((d) => d.total), 1)
   const label = (k: string) => {
     const [y, m] = k.split('-').map(Number)
-    return new Date(y, m - 1).toLocaleDateString('en-GB', { month: 'short' })
+    return new Date(y, m - 1).toLocaleDateString(locale, { month: 'short' })
   }
   const active = hover != null ? data[hover] : null
   return (
@@ -16,12 +18,12 @@ export function MonthlyChart({ data }: { data: { key: string; total: number }[] 
         {active ? (
           <>
             <span className="font-medium text-ink">
-              {new Date(active.key + '-01').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
+              {new Date(active.key + '-01T00:00:00').toLocaleDateString(locale, { month: 'long', year: 'numeric' })}
             </span>{' '}
             · {formatIDR(active.total)}
           </>
         ) : (
-          'Hover a bar for details'
+          t('chart.hover')
         )}
       </div>
       <div className="flex h-44 items-end gap-[3px]" onMouseLeave={() => setHover(null)}>

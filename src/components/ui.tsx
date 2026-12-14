@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { X, Car, Bike } from 'lucide-react'
 import { categoryColor, type VehicleType } from '../data'
+import { useT } from '../i18n'
 
 /** License plate badge: a physical object, so it keeps its white/black look in both themes. */
 export function Plate({ plate, size = 'md' }: { plate: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -30,10 +31,11 @@ export function CategoryDot({ category }: { category: string }) {
 }
 
 export function CategoryBar({ categories, total, height = 'h-2' }: { categories: [string, number][]; total: number; height?: string }) {
+  const { cat } = useT()
   return (
     <div className={`flex w-full gap-0.5 overflow-hidden rounded-[3px] bg-surface-3 ${height}`}>
       {categories.map(([c, v]) => (
-        <div key={c} title={c} style={{ width: `${(v / (total || 1)) * 100}%`, background: categoryColor(c) }} />
+        <div key={c} title={cat(c)} style={{ width: `${(v / (total || 1)) * 100}%`, background: categoryColor(c) }} />
       ))}
     </div>
   )
@@ -44,6 +46,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   const sheet = useRef<HTMLDivElement>(null)
   const close = useRef(onClose)
   close.current = onClose
+  const { t } = useT()
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
@@ -81,7 +84,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
       <div ref={sheet} className="sheet" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="sheet-head">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" onClick={onClose} className="iconbtn sm -mr-1.5 border-transparent bg-transparent" aria-label="Close">
+          <button type="button" onClick={onClose} className="iconbtn sm -mr-1.5 border-transparent bg-transparent" aria-label={t('common.close')}>
             <X />
           </button>
         </div>
@@ -121,5 +124,3 @@ export function PageHead({ sub, title, actions }: { sub?: ReactNode; title: Reac
     </header>
   )
 }
-
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`

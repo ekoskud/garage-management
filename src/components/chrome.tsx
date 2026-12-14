@@ -1,7 +1,8 @@
-// Ledger Suite chrome shared by the app shell and the lock screen: brand, theme toggle, hub link.
+// Ledger Suite chrome shared by the app shell and the lock screen: brand, theme and language toggles, hub link.
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { THEMES, setTheme, useTheme } from '../theme'
 import { useHubUrl } from '../hub'
+import { useT } from '../i18n'
 
 export function BrandMark() {
   return (
@@ -15,18 +16,18 @@ export function BrandMark() {
 }
 
 export function BrandName() {
+  const { t } = useT()
   return (
     <span className="brand-name">
-      Garasi<span>Vehicle ledger</span>
+      Garasi<span>{t('app.tagline')}</span>
     </span>
   )
 }
 
-const THEME_NAMES = { system: 'System', light: 'Light', dark: 'Dark' } as const
-
 /** Cycles System → Light → Dark, like the other Ledger Suite apps. */
 export function ThemeButton() {
   const theme = useTheme()
+  const { t } = useT()
   const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]
   const Icon = theme === 'system' ? Monitor : theme === 'light' ? Sun : Moon
   return (
@@ -34,10 +35,20 @@ export function ThemeButton() {
       type="button"
       className="iconbtn"
       onClick={() => setTheme(next)}
-      title={`Theme: ${THEME_NAMES[theme]}`}
-      aria-label={`Theme: ${THEME_NAMES[theme]}. Switch to ${next}`}
+      title={t('theme.title', { name: t(`theme.${theme}`) })}
+      aria-label={t('theme.aria', { name: t(`theme.${theme}`), next: t(`theme.${next}`).toLowerCase() })}
     >
       <Icon />
+    </button>
+  )
+}
+
+/** EN / ID switch, placed right after the theme toggle. The choice is shared by every suite app on this origin. */
+export function LangButton() {
+  const { lang, t, toggle } = useT()
+  return (
+    <button type="button" className="iconbtn lang-btn" onClick={toggle} title={t('lang.label')} aria-label={t('lang.label')}>
+      {lang.toUpperCase()}
     </button>
   )
 }
@@ -57,11 +68,12 @@ function HubIcon() {
 /** Link back to the hub dashboard; only rendered when the server sets HUB_URL. */
 export function HubLink() {
   const hubUrl = useHubUrl()
+  const { t } = useT()
   if (!hubUrl) return null
   return (
-    <a className="iconbtn hublink" href={hubUrl} aria-label="Dashboard" title="Dashboard">
+    <a className="iconbtn hublink" href={hubUrl} aria-label={t('hub.label')} title={t('hub.label')}>
       <HubIcon />
-      <span className="hublink-l">Dashboard</span>
+      <span className="hublink-l">{t('hub.label')}</span>
     </a>
   )
 }

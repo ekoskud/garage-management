@@ -4,7 +4,8 @@ import { formatCompact, type GarageData } from '../data'
 import { summarize } from '../store'
 import { downloadBackup } from '../api'
 import { useAuth } from '../auth/context'
-import { BrandMark, BrandName, HubLink, ThemeButton } from './chrome'
+import { BrandMark, BrandName, HubLink, LangButton, ThemeButton } from './chrome'
+import { t, useT } from '../i18n'
 import { VehicleIcon } from './ui'
 
 export const TRANSACTIONS = '__transactions'
@@ -21,7 +22,7 @@ export function useDataActions(notify: (text: string, error?: boolean) => void) 
     try {
       await downloadBackup()
     } catch (e) {
-      notify('Backup failed: ' + (e as Error).message, true)
+      notify(t('err.backupFailedWith', { message: (e as Error).message }), true)
     } finally {
       setBackingUp(false)
     }
@@ -33,7 +34,7 @@ export function useDataActions(notify: (text: string, error?: boolean) => void) 
       const { exportGaragePdf } = await import('../pdf')
       exportGaragePdf(data)
     } catch (e) {
-      notify('Could not create the PDF: ' + (e as Error).message, true)
+      notify(t('err.pdfFailed', { message: (e as Error).message }), true)
     } finally {
       setExporting(false)
     }
@@ -57,13 +58,14 @@ export function Sidebar({
   onAddVehicle: () => void
 }) {
   const { lock } = useAuth()
+  const { t } = useT()
 
   return (
     <aside className="side">
       <a
         className="brand"
         href="#"
-        aria-label="Garasi, overview"
+        aria-label={t('app.homeAria')}
         onClick={(e) => {
           e.preventDefault()
           onSelect(null)
@@ -73,16 +75,16 @@ export function Sidebar({
         <BrandName />
       </a>
 
-      <nav className="navlist" aria-label="Pages">
+      <nav className="navlist" aria-label={t('nav.pages')}>
         <button type="button" className="nav-item" aria-current={page(current === null)} onClick={() => onSelect(null)}>
-          <LayoutDashboard /> <span className="lbl">Overview</span>
+          <LayoutDashboard /> <span className="lbl">{t('nav.overview')}</span>
         </button>
         <button type="button" className="nav-item" aria-current={page(current === TRANSACTIONS)} onClick={() => onSelect(TRANSACTIONS)}>
-          <Receipt /> <span className="lbl">Transactions</span>
+          <Receipt /> <span className="lbl">{t('nav.transactions')}</span>
           <span className="n">{data.expenses.length}</span>
         </button>
 
-        <div className="nav-group eyebrow">Vehicles</div>
+        <div className="nav-group eyebrow">{t('nav.vehicles')}</div>
         {data.vehicles.map((v) => {
           const s = summarize(data.expenses.filter((e) => e.vehicleId === v.id))
           return (
@@ -100,19 +102,20 @@ export function Sidebar({
           )
         })}
         <button type="button" className="nav-item add" onClick={onAddVehicle}>
-          <Plus /> <span className="lbl">Add vehicle</span>
+          <Plus /> <span className="lbl">{t('act.addVehicle')}</span>
         </button>
 
-        <div className="nav-group eyebrow">Settings</div>
+        <div className="nav-group eyebrow">{t('nav.settings')}</div>
         <button type="button" className="nav-item" aria-current={page(current === SECURITY)} onClick={() => onSelect(SECURITY)}>
-          <SlidersHorizontal /> <span className="lbl">Settings</span>
+          <SlidersHorizontal /> <span className="lbl">{t('nav.settings')}</span>
         </button>
       </nav>
 
       <div className="tools">
         <HubLink />
         <ThemeButton />
-        <button type="button" className="iconbtn" onClick={lock} title="Lock" aria-label="Lock Garasi">
+        <LangButton />
+        <button type="button" className="iconbtn" onClick={lock} title={t('lock.title')} aria-label={t('lock.aria')}>
           <Lock />
         </button>
       </div>
@@ -122,17 +125,18 @@ export function Sidebar({
 
 /** Floating bottom dock for phones (below 900px). */
 export function Dock({ current, onSelect }: { current: string | null; onSelect: (id: string | null) => void }) {
+  const { t } = useT()
   const vehicleActive = current !== null && current !== TRANSACTIONS && current !== SECURITY
   const items = [
-    { id: null, label: 'Overview', Icon: LayoutDashboard, active: current === null },
-    { id: TRANSACTIONS, label: 'Transactions', Icon: Receipt, active: current === TRANSACTIONS },
-    { id: VEHICLES, label: 'Vehicles', Icon: Car, active: vehicleActive },
-    { id: SECURITY, label: 'Settings', Icon: SlidersHorizontal, active: current === SECURITY },
+    { id: null, label: t('nav.overview'), Icon: LayoutDashboard, active: current === null },
+    { id: TRANSACTIONS, label: t('nav.transactions'), Icon: Receipt, active: current === TRANSACTIONS },
+    { id: VEHICLES, label: t('nav.vehicles'), Icon: Car, active: vehicleActive },
+    { id: SECURITY, label: t('nav.settings'), Icon: SlidersHorizontal, active: current === SECURITY },
   ]
   return (
-    <nav className="dock" aria-label="Pages">
+    <nav className="dock" aria-label={t('nav.pages')}>
       {items.map(({ id, label, Icon, active }) => (
-        <button type="button" key={label} className="dock-item" aria-current={page(active)} onClick={() => onSelect(id)}>
+        <button type="button" key={String(id)} className="dock-item" aria-current={page(active)} onClick={() => onSelect(id)}>
           <Icon />
           <span className="max-w-full truncate">{label}</span>
         </button>

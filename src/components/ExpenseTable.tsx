@@ -3,11 +3,12 @@ import { ArrowDown, ArrowUp, ArrowUpDown, FileDown, Pencil, Search, Trash2, X } 
 import { formatDate, formatIDR, type Expense, type Vehicle } from '../data'
 import { Pagination } from './Pagination'
 import { Plate, catStyle } from './ui'
+import { useT } from '../i18n'
 
 type SortKey = 'date' | 'amount' | 'odometer' | 'category' | 'vehicle'
 
 export function ExpenseTable({
-  title = 'Transactions',
+  title,
   expenses,
   vehicles,
   showVehicle = false,
@@ -31,6 +32,8 @@ export function ExpenseTable({
   csvName?: string
   actions?: ReactNode
 }) {
+  const { t, cat } = useT()
+  const heading = title ?? t('nav.transactions')
   const [query, setQuery] = useState('')
   const [vehicleId, setVehicleId] = useState('')
   const [year, setYear] = useState('')
@@ -39,12 +42,12 @@ export function ExpenseTable({
   const [pageSize, setPageSize] = useState(10)
 
   const vMap = useMemo(() => Object.fromEntries(vehicles.map((v) => [v.id, v])), [vehicles])
-  const categories = useMemo(() => [...new Set(expenses.map((e) => e.category))].sort(), [expenses])
+  const categories = useMemo(() => [...new Set(expenses.map((e) => e.category))].sort((a, b) => cat(a).localeCompare(cat(b))), [expenses, cat])
   const years = useMemo(() => [...new Set(expenses.map((e) => e.date.slice(0, 4)))].sort().reverse(), [expenses])
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const val = (e: Expense, k: SortKey) => (k === 'vehicle' ? (vMap[e.vehicleId]?.name ?? '') : e[k])
+    const val = (e: Expense, k: SortKey) => (k === 'vehicle' ? (vMap[e.vehicleId]?.name ?? '') : k === 'category' ? cat(e.category) : e[k])
     return expenses
       .filter((e) => !category || e.category === category)
       .filter((e) => !vehicleId || e.vehicleId === vehicleId)
@@ -52,7 +55,7 @@ export function ExpenseTable({
       .filter((e) => {
         if (!q) return true
         const v = vMap[e.vehicleId]
-        return [e.description, e.category, v?.name, v?.plate].some((s) => s?.toLowerCase().includes(q))
+        return [e.description, e.category, cat(e.category), v?.name, v?.plate].some((s) => s?.toLowerCase().includes(q))
       })
       .sort((a, b) => {
         const va = val(a, sort.key)
@@ -60,7 +63,7 @@ export function ExpenseTable({
         const c = typeof va === 'string' ? va.localeCompare(vb as string) : (va as number) - (vb as number)
         return c * sort.dir || b.date.localeCompare(a.date) || a.id.localeCompare(b.id)
       })
-  }, [expenses, category, vehicleId, year, query, sort, vMap])
+  }, [expenses, category, vehicleId, year, query, sort, vMap, cat])
 
   // Go back to page 1 when the filters or sort change.
   useEffect(() => setPage(1), [category, vehicleId, year, query, sort, pageSize])
@@ -83,10 +86,17 @@ export function ExpenseTable({
 
   const exportCsv = () => {
     const esc = (s: string | number) => `"${String(s).replace(/"/g, '""')}"`
-    const head = ['Date', ...(showVehicle ? ['Vehicle', 'Plate'] : []), 'Category', 'Description', 'Odometer', 'Amount (IDR)']
+    const head = [
+      t('table.date'),
+      ...(showVehicle ? [t('table.vehicle'), t('table.plate')] : []),
+      t('table.category'),
+      t('table.description'),
+      t('table.odometer'),
+      t('table.amountIdr'),
+    ]
     const lines = rows.map((e) => {
       const v = vMap[e.vehicleId]
-      return [e.date, ...(showVehicle ? [v?.name ?? '', v?.plate ?? ''] : []), e.category, e.description, e.odometer, e.amount].map(esc).join(',')
+      return [e.date, ...(showVehicle ? [v?.name ?? '', v?.plate ?? ''] : []), cat(e.category), e.description, e.odometer, e.amount].map(esc).join(',')
     })
     const blob = new Blob([[head.map(esc).join(','), ...lines].join('\n')], { type: 'text/csv' })
     const a = document.createElement('a')
@@ -109,10 +119,10 @@ export function ExpenseTable({
   )
 
   return (
-    <section className="panel overflow-hidden" aria-label={title}>
+    <section className="panel overflow-hidden" aria-label={heading}>
       <div className="flex items-center justify-between gap-3 px-[22px] pt-[18px] pb-1">
         <h2 className="flex items-center gap-2">
-          {title} <span className="n">{rows.length}</span>
+          {heading} <span className="n">{rows.length}</span>
         </h2>
         <div className="flex items-center gap-2">
           {actions}
@@ -123,19 +133,19 @@ export function ExpenseTable({
       </div>
       <div className="toolbar">
         <label className="search">
-          <span className="sr-only">Search</span>
+          <span className="sr-only">{t('common.search')}</span>
           <Search aria-hidden="true" />
           <input
             className="input"
             type="search"
-            placeholder={showVehicle ? 'Search description, vehicle or plate' : 'Search description'}
+            placeholder={showVehicle ? t('table.searchAll') : t('table.searchDesc')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
         {showVehicle && (
-          <select className="input" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label="Filter by vehicle">
-            <option value="">All vehicles</option>
+          <select className="input" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label={t('table.filterVehicle')}>
+            <option value="">{t('table.allVehicles')}</option>
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
@@ -143,21 +153,23 @@ export function ExpenseTable({
             ))}
           </select>
         )}
-        <select className="input" value={category ?? ''} onChange={(e) => onCategory(e.target.value || null)} aria-label="Filter by category">
-          <option value="">All categories</option>
+        <select className="input" value={category ?? ''} onChange={(e) => onCategory(e.target.value || null)} aria-label={t('table.filterCategory')}>
+          <option value="">{t('table.allCategories')}</option>
           {categories.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {cat(c)}
+            </option>
           ))}
         </select>
-        <select className="input" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter by year">
-          <option value="">All years</option>
+        <select className="input" value={year} onChange={(e) => setYear(e.target.value)} aria-label={t('table.filterYear')}>
+          <option value="">{t('table.allYears')}</option>
           {years.map((y) => (
             <option key={y}>{y}</option>
           ))}
         </select>
         {hasFilters && (
           <button type="button" className="btn quiet sm" onClick={clearFilters}>
-            <X /> Clear
+            <X /> {t('common.clear')}
           </button>
         )}
       </div>
@@ -166,21 +178,21 @@ export function ExpenseTable({
         <table className={`ledger-table text-sm ${showVehicle ? 'min-w-[860px]' : 'min-w-[680px]'}`}>
           <thead>
             <tr>
-              <SortHead k="date" label="Date" />
-              {showVehicle && <SortHead k="vehicle" label="Vehicle" />}
-              <SortHead k="category" label="Category" />
-              <th>Description</th>
-              <SortHead k="odometer" label="Odometer" className="num" />
-              <SortHead k="amount" label="Amount" className="num" />
+              <SortHead k="date" label={t('table.date')} />
+              {showVehicle && <SortHead k="vehicle" label={t('table.vehicle')} />}
+              <SortHead k="category" label={t('table.category')} />
+              <th>{t('table.description')}</th>
+              <SortHead k="odometer" label={t('table.odometer')} className="num" />
+              <SortHead k="amount" label={t('table.amount')} className="num" />
               <th className="w-24">
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('common.actions')}</span>
               </th>
             </tr>
           </thead>
           <tbody>
             {visible.map((e) => {
               const v = vMap[e.vehicleId]
-              const name = e.description || e.category
+              const name = e.description || cat(e.category)
               return (
                 <tr key={e.id} className="group">
                   <td className="whitespace-nowrap text-ink-2">{formatDate(e.date)}</td>
@@ -202,10 +214,10 @@ export function ExpenseTable({
                       onClick={() => onCategory(category === e.category ? null : e.category)}
                       className="catchip"
                       style={catStyle(e.category)}
-                      title={`Filter by ${e.category}`}
+                      title={t('table.filterBy', { name: cat(e.category) })}
                       aria-pressed={category === e.category}
                     >
-                      {e.category}
+                      {cat(e.category)}
                     </button>
                   </td>
                   <td className="font-medium">{e.description || <span className="font-normal text-muted">—</span>}</td>
@@ -213,10 +225,10 @@ export function ExpenseTable({
                   <td className="num font-medium whitespace-nowrap">{formatIDR(e.amount)}</td>
                   <td className="num">
                     <div className="inline-flex justify-end gap-1.5 opacity-100 transition sm:opacity-50 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-                      <button type="button" className="iconbtn sm" onClick={() => onEdit(e)} aria-label={`Edit ${name}`} title="Edit">
+                      <button type="button" className="iconbtn sm" onClick={() => onEdit(e)} aria-label={t('table.editAria', { name })} title={t('common.edit')}>
                         <Pencil />
                       </button>
-                      <button type="button" className="iconbtn sm danger" onClick={() => onDelete(e)} aria-label={`Delete ${name}`} title="Delete">
+                      <button type="button" className="iconbtn sm danger" onClick={() => onDelete(e)} aria-label={t('table.deleteAria', { name })} title={t('common.delete')}>
                         <Trash2 />
                       </button>
                     </div>
@@ -229,13 +241,13 @@ export function ExpenseTable({
                 <td colSpan={cols} className="px-6! py-14! text-center text-sm text-muted">
                   {expenses.length ? (
                     <>
-                      No transactions match these filters.{' '}
+                      {t('table.noMatch')}{' '}
                       <button type="button" className="font-medium text-ink underline underline-offset-3" onClick={clearFilters}>
-                        Clear filters
+                        {t('table.clearFilters')}
                       </button>
                     </>
                   ) : (
-                    'No expenses yet. Add the first one.'
+                    t('table.empty')
                   )}
                 </td>
               </tr>
@@ -246,7 +258,7 @@ export function ExpenseTable({
               {pages > 1 && (
                 <tr>
                   <td colSpan={cols - 2} className="text-muted">
-                    This page
+                    {t('table.thisPage')}
                   </td>
                   <td className="num whitespace-nowrap">{formatIDR(pageTotal)}</td>
                   <td />
@@ -254,7 +266,7 @@ export function ExpenseTable({
               )}
               <tr>
                 <td colSpan={cols - 2} className="text-muted">
-                  {hasFilters ? 'Filtered total' : 'Total'} · {rows.length} {rows.length === 1 ? 'entry' : 'entries'}
+                  {hasFilters ? t('table.filteredTotal') : t('table.total')} · {t('count.entries', { count: rows.length })}
                 </td>
                 <td className="num text-sm font-semibold whitespace-nowrap">{formatIDR(filteredTotal)}</td>
                 <td />

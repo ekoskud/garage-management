@@ -2,10 +2,12 @@ import { ArrowUpRight, Plus } from 'lucide-react'
 import { categoryColor, formatCompact, formatDate, formatIDR, formatKm, type GarageData, type Vehicle } from '../data'
 import { monthly, summarize } from '../store'
 import { MonthlyChart } from './MonthlyChart'
-import { CategoryBar, CategoryDot, PageHead, Plate, VehicleIcon, plural } from './ui'
+import { CategoryBar, CategoryDot, PageHead, Plate, VehicleIcon } from './ui'
+import { useT } from '../i18n'
 
 function VehicleCard({ v, data, total, onOpen }: { v: Vehicle; data: GarageData; total: number; onOpen: (id: string) => void }) {
   const s = summarize(data.expenses.filter((e) => e.vehicleId === v.id))
+  const { t, powertrain } = useT()
   return (
     <button
       type="button"
@@ -18,7 +20,7 @@ function VehicleCard({ v, data, total, onOpen }: { v: Vehicle; data: GarageData;
           <div className="min-w-0">
             <div className="truncate font-semibold tracking-[-0.01em]">{v.name}</div>
             <div className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted">
-              <VehicleIcon type={v.type} className="size-3.5" /> {v.year} · {v.powertrain}
+              <VehicleIcon type={v.type} className="size-3.5" /> {v.year} · {powertrain(v.powertrain)}
             </div>
           </div>
         </div>
@@ -28,13 +30,13 @@ function VehicleCard({ v, data, total, onOpen }: { v: Vehicle; data: GarageData;
         <div className="min-w-0">
           <div className="text-2xl font-medium tracking-[-0.03em]">{formatIDR(s.total)}</div>
           <div className="text-xs text-muted">
-            {plural(s.count, 'entry', 'entries')} · {formatKm(s.odometer)}
+            {t('count.entries', { count: s.count })} · {formatKm(s.odometer)}
           </div>
         </div>
         <div className="shrink-0 text-right text-xs text-muted">
           <span className="font-mono text-[11px] text-ink-2">{total ? ((s.total / total) * 100).toFixed(0) : 0}%</span>
           <br />
-          of garage
+          {t('overview.ofGarage')}
         </div>
       </div>
       <CategoryBar categories={s.categories} total={s.total} height="h-1.5" />
@@ -58,12 +60,13 @@ function VehicleGrid({ data, onOpen }: { data: GarageData; onOpen: (id: string) 
 }
 
 function NoVehicles({ onAddVehicle }: { onAddVehicle: () => void }) {
+  const { t } = useT()
   return (
     <div className="panel flex flex-col items-center gap-3 px-5 py-16 text-center">
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">No vehicles yet</h2>
-      <p className="max-w-[46ch] text-muted">Add your first car or motorcycle, then log services, fuel and taxes against it.</p>
+      <h2 className="text-[17px] font-semibold tracking-[-0.01em]">{t('vehicles.emptyTitle')}</h2>
+      <p className="max-w-[46ch] text-muted">{t('vehicles.emptyText')}</p>
       <button type="button" className="btn primary mt-2" onClick={onAddVehicle}>
-        <Plus /> Add vehicle
+        <Plus /> {t('act.addVehicle')}
       </button>
     </div>
   )
@@ -71,14 +74,15 @@ function NoVehicles({ onAddVehicle }: { onAddVehicle: () => void }) {
 
 /** Phone-friendly list of all vehicles (reached from the bottom dock). */
 export function VehiclesView({ data, onOpen, onAddVehicle }: { data: GarageData; onOpen: (id: string) => void; onAddVehicle: () => void }) {
+  const { t } = useT()
   return (
     <>
       <PageHead
-        sub={plural(data.vehicles.length, 'vehicle')}
-        title="Vehicles"
+        sub={t('count.vehicles', { count: data.vehicles.length })}
+        title={t('nav.vehicles')}
         actions={
           <button type="button" className="btn primary" onClick={onAddVehicle}>
-            <Plus /> Add vehicle
+            <Plus /> {t('act.addVehicle')}
           </button>
         }
       />
@@ -102,6 +106,7 @@ export function Overview({
   onAddVehicle: () => void
   onLogExpense: () => void
 }) {
+  const { t, rich, cat } = useT()
   const all = summarize(data.expenses)
   const months = monthly(data.expenses)
   const thisYear = String(new Date().getFullYear())
@@ -117,28 +122,31 @@ export function Overview({
   return (
     <>
       <PageHead
-        sub={`${plural(data.vehicles.length, 'vehicle')} · ${plural(all.count, 'entry', 'entries')}`}
-        title="Overview"
+        sub={`${t('count.vehicles', { count: data.vehicles.length })} · ${t('count.entries', { count: all.count })}`}
+        title={t('nav.overview')}
         actions={
           <>
             <button type="button" className="btn ghost" onClick={onAddVehicle}>
-              <Plus /> Add vehicle
+              <Plus /> {t('act.addVehicle')}
             </button>
             {data.vehicles.length > 0 && (
               <button type="button" className="btn primary" onClick={onLogExpense}>
-                <Plus /> Log expense
+                <Plus /> {t('act.logExpense')}
               </button>
             )}
           </>
         }
       />
 
-      <section className="hero" aria-label="Garage spending">
+      <section className="hero" aria-label={t('overview.heroAria')}>
         <div className="hero-main">
-          <div className="eyebrow">Total spend · all vehicles</div>
+          <div className="eyebrow">{t('overview.totalAll')}</div>
           <div className="hero-amt">{formatIDR(all.total)}</div>
           <p className="hero-sub">
-            <b>{plural(all.count, 'entry', 'entries')}</b> across <b>{plural(data.vehicles.length, 'vehicle')}</b>
+            {rich('overview.across', {
+              entries: <b>{t('count.entries', { count: all.count })}</b>,
+              vehicles: <b>{t('count.vehicles', { count: data.vehicles.length })}</b>,
+            })}
           </p>
           {all.total > 0 && (
             <>
@@ -161,14 +169,14 @@ export function Overview({
         </div>
         <div className="hero-side">
           <div>
-            <div className="eyebrow">Spent in {thisYear}</div>
+            <div className="eyebrow">{t('overview.spentIn', { year: thisYear })}</div>
             <div className="hs-v">{formatIDR(yearTotal)}</div>
-            <div className="hs-s">{all.total ? `${((yearTotal / all.total) * 100).toFixed(0)}% of all-time spend` : 'Nothing logged yet'}</div>
+            <div className="hs-s">{all.total ? t('overview.pctOfAll', { pct: ((yearTotal / all.total) * 100).toFixed(0) }) : t('overview.nothingYet')}</div>
           </div>
           <div>
-            <div className="eyebrow">Avg. per entry</div>
+            <div className="eyebrow">{t('overview.avgPerEntry')}</div>
             <div className="hs-v">{formatIDR(all.count ? all.total / all.count : 0)}</div>
-            <div className="hs-s">mean transaction</div>
+            <div className="hs-s">{t('overview.meanTx')}</div>
           </div>
         </div>
       </section>
@@ -176,32 +184,32 @@ export function Overview({
       <section className="grid gap-5 lg:grid-cols-5">
         <div className="panel padded lg:col-span-3">
           <div className="block-head">
-            <h2>Monthly spend</h2>
+            <h2>{t('chart.monthly')}</h2>
           </div>
           <MonthlyChart data={months} />
         </div>
         <div className="panel padded lg:col-span-2">
           <div className="block-head">
-            <h2>By category</h2>
+            <h2>{t('chart.byCategory')}</h2>
           </div>
           <CategoryBar categories={all.categories} total={all.total} height="h-2" />
           <ul className="mt-4 flex flex-col">
             {all.categories.map(([c, v]) => (
               <li key={c} className="flex items-center gap-3 border-t border-line py-2.5 text-sm first:border-t-0">
                 <CategoryDot category={c} />
-                <span className="min-w-0 flex-1 truncate font-medium">{c}</span>
+                <span className="min-w-0 flex-1 truncate font-medium">{cat(c)}</span>
                 <span className="font-mono text-[11px] text-muted">{((v / all.total) * 100).toFixed(1)}%</span>
                 <span className="text-right whitespace-nowrap text-ink-2">{formatIDR(v)}</span>
               </li>
             ))}
-            {!all.categories.length && <li className="py-2.5 text-sm text-muted">No expenses yet.</li>}
+            {!all.categories.length && <li className="py-2.5 text-sm text-muted">{t('empty.expenses')}</li>}
           </ul>
         </div>
       </section>
 
       <section className="flex flex-col gap-3.5">
         <div className="block-head mb-0">
-          <h2>Vehicles</h2>
+          <h2>{t('nav.vehicles')}</h2>
         </div>
         {data.vehicles.length ? <VehicleGrid data={data} onOpen={onOpen} /> : <NoVehicles onAddVehicle={onAddVehicle} />}
       </section>
@@ -209,9 +217,9 @@ export function Overview({
       {recent.length > 0 && (
         <section className="panel padded">
           <div className="block-head">
-            <h2>Recent activity</h2>
+            <h2>{t('overview.recent')}</h2>
             <button type="button" onClick={onViewAll} className="textlink">
-              View all {data.expenses.length} <ArrowUpRight />
+              {t('overview.viewAll', { count: data.expenses.length })} <ArrowUpRight />
             </button>
           </div>
           <ul>
@@ -223,14 +231,14 @@ export function Overview({
                     type="button"
                     onClick={() => onEditExpense(e.id)}
                     className="listrow -mx-2 w-[calc(100%+16px)] rounded-ds-sm px-2 hover:bg-surface-2"
-                    aria-label={`Edit ${e.description || e.category}, ${formatIDR(e.amount)}`}
+                    aria-label={t('overview.editAria', { name: e.description || cat(e.category), amount: formatIDR(e.amount) })}
                   >
                     <span className="hidden w-24 shrink-0 font-mono text-[11.5px] text-muted sm:block">{formatDate(e.date)}</span>
                     <span className="lr-main">
-                      <span className="lr-t">{e.description || e.category}</span>
+                      <span className="lr-t">{e.description || cat(e.category)}</span>
                       <span className="lr-s flex items-center gap-1.5">
                         <span className="size-1.5 shrink-0 rounded-full" style={{ background: categoryColor(e.category) }} />
-                        {e.category}
+                        {cat(e.category)}
                         {v && <> · {v.name}</>}
                         <span className="sm:hidden"> · {formatDate(e.date)}</span>
                       </span>

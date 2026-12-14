@@ -343,6 +343,15 @@
     width: 16px;
     height: 16px;
   }
+  /* Language toggle ("EN" / "ID"): an .iconbtn placed right after the theme toggle. */
+  .iconbtn.lang-btn {
+    font-family: var(--ds-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+  }
   .iconbtn.danger {
     color: var(--ds-bad);
   }
@@ -480,7 +489,8 @@
       font-size: 10px;
       letter-spacing: -0.01em;
     }
-    .side .brand-name span {
+    .side .brand-name span,
+    .auth-top .brand-name span {
       display: none;
     }
   }

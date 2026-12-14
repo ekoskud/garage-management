@@ -11,7 +11,8 @@ import { Overview, VehiclesView } from './components/Overview'
 import { VehicleView } from './components/VehicleView'
 import { ExpenseTable } from './components/ExpenseTable'
 import { ExpenseForm, VehicleForm } from './components/Forms'
-import { Modal, PageHead, plural } from './components/ui'
+import { Modal, PageHead } from './components/ui'
+import { useT } from './i18n'
 
 type Dialog =
   | { kind: 'vehicle'; vehicle?: Vehicle }
@@ -20,6 +21,7 @@ type Dialog =
 
 export default function App() {
   const garage = useGarage()
+  const { t, cat } = useT()
   const { data, loadError, reload } = garage
   const [current, setCurrent] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -42,15 +44,15 @@ export default function App() {
               <Database className="size-5" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold">Can't open the garage database</h1>
+              <h1 className="text-lg font-semibold">{t('err.cantOpenDb')}</h1>
               <p className="mt-1 text-sm text-muted">{loadError}</p>
             </div>
             <button type="button" className="btn primary" onClick={reload}>
-              <RefreshCw /> Try again
+              <RefreshCw /> {t('common.tryAgain')}
             </button>
           </div>
         ) : (
-          <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading" />
+          <Loader2 className="size-6 animate-spin text-muted" aria-label={t('common.loading')} />
         )}
       </div>
     )
@@ -76,8 +78,8 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
   const confirmDelete = async (e: Expense) => {
-    if (!confirm(`Delete "${e.description || e.category}"?`)) return false
-    await attempt(() => garage.deleteExpense(e.id), 'Expense deleted').catch(() => {})
+    if (!confirm(t('confirm.deleteExpense', { name: e.description || cat(e.category) }))) return false
+    await attempt(() => garage.deleteExpense(e.id), t('toast.expenseDeleted')).catch(() => {})
     return true
   }
 
@@ -98,18 +100,18 @@ export default function App() {
         ) : view === TRANSACTIONS ? (
           <>
             <PageHead
-              sub={plural(data.expenses.length, 'transaction')}
-              title="Transactions"
+              sub={t('count.transactions', { count: data.expenses.length })}
+              title={t('nav.transactions')}
               actions={
                 data.vehicles.length > 0 && (
                   <button type="button" className="btn primary" onClick={logExpense}>
-                    <Plus /> Log expense
+                    <Plus /> {t('act.logExpense')}
                   </button>
                 )
               }
             />
             <ExpenseTable
-              title="All vehicles"
+              title={t('table.allVehicles')}
               expenses={data.expenses}
               vehicles={data.vehicles}
               showVehicle
@@ -118,7 +120,7 @@ export default function App() {
               onEdit={(e) => setDialog({ kind: 'expense', expense: e })}
               onDelete={confirmDelete}
               onOpenVehicle={select}
-              csvName="garage-transactions"
+              csvName={t('table.csvName')}
             />
           </>
         ) : vehicle ? (
@@ -132,8 +134,8 @@ export default function App() {
             onDelete={confirmDelete}
             onEditVehicle={() => setDialog({ kind: 'vehicle', vehicle })}
             onDeleteVehicle={() => {
-              if (confirm(`Delete ${vehicle.name} and all its expenses?`)) {
-                attempt(() => garage.deleteVehicle(vehicle.id), 'Vehicle deleted')
+              if (confirm(t('confirm.deleteVehicle', { name: vehicle.name }))) {
+                attempt(() => garage.deleteVehicle(vehicle.id), t('toast.vehicleDeleted'))
                   .then(() => select(null))
                   .catch(() => {})
               }
@@ -164,13 +166,13 @@ export default function App() {
       )}
 
       {dialog?.kind === 'vehicle' && (
-        <Modal title={dialog.vehicle ? 'Edit vehicle' : 'Add vehicle'} onClose={close}>
+        <Modal title={dialog.vehicle ? t('modal.editVehicle') : t('act.addVehicle')} onClose={close}>
           <VehicleForm
             initial={dialog.vehicle}
             onCancel={close}
             onSubmit={async (v) => {
               const id = await garage.saveVehicle(v)
-              setToast({ text: v.id ? 'Vehicle updated' : 'Vehicle added' })
+              setToast({ text: v.id ? t('toast.vehicleUpdated') : t('toast.vehicleAdded') })
               if (!v.id && id) select(id)
               close()
             }}
@@ -179,7 +181,7 @@ export default function App() {
       )}
 
       {dialog?.kind === 'expense' && (
-        <Modal title={dialog.expense ? 'Edit expense' : 'Log expense'} onClose={close}>
+        <Modal title={dialog.expense ? t('modal.editExpense') : t('act.logExpense')} onClose={close}>
           <ExpenseForm
             vehicles={data.vehicles}
             initial={dialog.expense}
@@ -188,7 +190,7 @@ export default function App() {
             onCancel={close}
             onSubmit={async (e) => {
               await garage.saveExpense(e)
-              setToast({ text: e.id ? 'Expense updated' : 'Expense saved' })
+              setToast({ text: e.id ? t('toast.expenseUpdated') : t('toast.expenseSaved') })
               close()
             }}
             onDelete={
