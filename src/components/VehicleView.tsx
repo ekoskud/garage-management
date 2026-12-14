@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { categoryColor, formatCompact, formatDate, formatIDR, formatKm, type Expense, type Vehicle } from '../data'
+import { formatDate, formatIDR, formatKm, type Expense, type Vehicle } from '../data'
 import { ExpenseTable } from './ExpenseTable'
 import { monthly, summarize } from '../store'
 import { MonthlyChart } from './MonthlyChart'
-import { CategoryBar, Plate, Stat, VehicleIcon } from './ui'
+import { CategoryBar, PageHead, Plate, Stat, catStyle, plural } from './ui'
 
 export function VehicleView({
   vehicle,
@@ -32,34 +32,38 @@ export function VehicleView({
   const span = s.odometer - minOdo
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-col gap-3">
-          <Plate plate={vehicle.plate} size="lg" />
-          <div>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{vehicle.name}</h1>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-              <VehicleIcon type={vehicle.type} /> <span className="capitalize">{vehicle.type}</span> · {vehicle.year} · {vehicle.powertrain}
-            </p>
+    <>
+      <PageHead
+        sub={
+          <>
+            {vehicle.type} · {vehicle.year} · {vehicle.powertrain}
+          </>
+        }
+        title={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 className="min-w-0 break-words">{vehicle.name}</h1>
+            <Plate plate={vehicle.plate} size="lg" />
           </div>
-        </div>
-        <div className="flex gap-2">
-          <button className="btn-secondary" onClick={onEditVehicle}>
-            <Pencil className="size-4" /> Edit
-          </button>
-          <button className="btn-secondary text-danger" onClick={onDeleteVehicle} aria-label="Delete vehicle">
-            <Trash2 className="size-4" />
-          </button>
-          <button className="btn-primary" onClick={onAdd}>
-            <Plus className="size-4" /> Add expense
-          </button>
-        </div>
-      </header>
+        }
+        actions={
+          <>
+            <button type="button" className="btn ghost" onClick={onEditVehicle}>
+              <Pencil /> Edit
+            </button>
+            <button type="button" className="btn ghost flex-none! px-3! text-bad" onClick={onDeleteVehicle} aria-label="Delete vehicle" title="Delete vehicle">
+              <Trash2 />
+            </button>
+            <button type="button" className="btn primary" onClick={onAdd}>
+              <Plus /> Add expense
+            </button>
+          </>
+        }
+      />
 
-      <section className="grid grid-cols-2 gap-6 rounded-2xl border border-line bg-white p-6 lg:grid-cols-4">
-        <Stat label="Total spend" value={formatCompact(s.total)} sub={formatIDR(s.total)} />
-        <Stat label="Entries" value={s.count} sub={s.last ? `latest ${formatDate(s.last.date)}` : 'none yet'} />
-        <Stat label="Odometer" value={s.odometer.toLocaleString('en-US')} sub={span > 0 ? `${formatKm(span)} logged` : 'km, last recorded'} />
+      <section className="stats" aria-label="Vehicle summary">
+        <Stat label="Total spend" value={formatIDR(s.total)} sub={plural(s.count, 'entry', 'entries')} />
+        <Stat label="Latest entry" value={s.last ? formatDate(s.last.date) : '—'} sub={s.last ? s.last.description || s.last.category : 'none yet'} />
+        <Stat label="Odometer" value={formatKm(s.odometer)} sub={span > 0 ? `${formatKm(span)} logged` : 'last recorded'} />
         <Stat
           label="Last service"
           value={lastService ? formatDate(lastService.date).slice(3) : '—'}
@@ -67,28 +71,42 @@ export function VehicleView({
         />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-5">
-        <div className="rounded-2xl border border-line bg-white p-6 lg:col-span-3">
-          <h2 className="mb-4 text-sm font-semibold">Monthly spend</h2>
+      <section className="grid gap-5 lg:grid-cols-5">
+        <div className="panel padded lg:col-span-3">
+          <div className="block-head">
+            <h2>Monthly spend</h2>
+          </div>
           <MonthlyChart data={monthly(expenses)} />
         </div>
-        <div className="rounded-2xl border border-line bg-white p-6 lg:col-span-2">
-          <h2 className="mb-4 text-sm font-semibold">By category</h2>
-          <CategoryBar categories={s.categories} total={s.total} height="h-3" />
-          <ul className="mt-5 flex flex-col gap-1">
+        <div className="panel padded lg:col-span-2">
+          <div className="block-head">
+            <h2>By category</h2>
+            {filter && (
+              <button type="button" className="textlink" onClick={() => setFilter(null)}>
+                Clear filter
+              </button>
+            )}
+          </div>
+          <CategoryBar categories={s.categories} total={s.total} height="h-2" />
+          <ul className="mt-3 flex flex-col gap-0.5">
             {s.categories.map(([c, v]) => (
               <li key={c}>
                 <button
+                  type="button"
                   onClick={() => setFilter(filter === c ? null : c)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-sm transition ${filter === c ? 'bg-ink text-paper' : 'hover:bg-paper'}`}
+                  aria-pressed={filter === c}
+                  style={catStyle(c)}
+                  className={`flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm transition ${
+                    filter === c ? 'bg-ink text-on-primary' : 'hover:bg-surface-3'
+                  }`}
                 >
-                  <span className="size-2 rounded-full" style={{ background: categoryColor(c) }} />
-                  <span className="flex-1 text-left">{c}</span>
-                  <span className="font-mono">{formatIDR(v)}</span>
+                  <span className="size-2 rounded-full bg-(--c)" />
+                  <span className="flex-1 text-left font-medium">{c}</span>
+                  <span className={filter === c ? '' : 'text-ink-2'}>{formatIDR(v)}</span>
                 </button>
               </li>
             ))}
-            {!s.categories.length && <li className="text-sm text-muted">No expenses yet.</li>}
+            {!s.categories.length && <li className="py-2 text-sm text-muted">No expenses yet.</li>}
           </ul>
         </div>
       </section>
@@ -102,6 +120,6 @@ export function VehicleView({
         onDelete={onDelete}
         csvName={vehicle.plate.replace(/\s+/g, '-').toLowerCase()}
       />
-    </div>
+    </>
   )
 }

@@ -30,56 +30,44 @@ export function Pagination({
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const from = total ? (page - 1) * pageSize + 1 : 0
   const to = Math.min(page * pageSize, total)
-  const nav = 'grid size-8 place-items-center rounded-md text-muted transition hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-30'
-
   return (
-    <div className="flex flex-col gap-3 border-t border-line px-6 py-3 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-center gap-3">
+    <div className="pager">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span>
-          Showing <span className="font-mono text-ink">{from}–{to}</span> of <span className="font-mono text-ink">{total}</span>
+          Showing <b>{from}–{to}</b> of <b>{total}</b>
         </span>
-        <label className="flex items-center gap-1.5">
-          <span className="hidden sm:inline">Rows</span>
-          <select
-            className="rounded-md border border-line bg-white px-1.5 py-1 font-mono text-xs text-ink outline-none focus:border-ink"
-            value={pageSize}
-            onChange={(e) => onPageSize(Number(e.target.value))}
-            aria-label="Rows per page"
-          >
+        <label className="flex items-center gap-2">
+          <span>Rows</span>
+          <select className="input" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))} aria-label="Rows per page">
             {PAGE_SIZES.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
         </label>
       </div>
-      <nav className="flex items-center gap-0.5" aria-label="Pagination">
-        <button className={nav} disabled={page <= 1} onClick={() => onPage(1)} aria-label="First page">
-          <ChevronsLeft className="size-4" />
+      <nav className="flex items-center gap-1" aria-label="Pagination">
+        <button type="button" className="pgbtn" disabled={page <= 1} onClick={() => onPage(1)} aria-label="First page">
+          <ChevronsLeft />
         </button>
-        <button className={nav} disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
-          <ChevronLeft className="size-4" />
+        <button type="button" className="pgbtn" disabled={page <= 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
+          <ChevronLeft />
         </button>
         {pageList(page, pages).map((p, i) =>
           p === '…' ? (
-            <span key={`e${i}`} className="w-6 text-center">
+            <span key={`e${i}`} className="w-5 text-center" aria-hidden="true">
               …
             </span>
           ) : (
-            <button
-              key={p}
-              onClick={() => onPage(p)}
-              aria-current={p === page ? 'page' : undefined}
-              className={`h-8 min-w-8 rounded-md px-2 font-mono transition ${p === page ? 'bg-ink text-paper' : 'text-ink hover:bg-paper'}`}
-            >
+            <button type="button" key={p} className="pgbtn" onClick={() => onPage(p)} aria-current={p === page ? 'page' : undefined} aria-label={`Page ${p}`}>
               {p}
             </button>
           ),
         )}
-        <button className={nav} disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page">
-          <ChevronRight className="size-4" />
+        <button type="button" className="pgbtn" disabled={page >= pages} onClick={() => onPage(page + 1)} aria-label="Next page">
+          <ChevronRight />
         </button>
-        <button className={nav} disabled={page >= pages} onClick={() => onPage(pages)} aria-label="Last page">
-          <ChevronsRight className="size-4" />
+        <button type="button" className="pgbtn" disabled={page >= pages} onClick={() => onPage(pages)} aria-label="Last page">
+          <ChevronsRight />
         </button>
       </nav>
     </div>

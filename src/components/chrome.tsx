@@ -1,0 +1,67 @@
+// Ledger Suite chrome shared by the app shell and the lock screen: brand, theme toggle, hub link.
+import { Monitor, Moon, Sun } from 'lucide-react'
+import { THEMES, setTheme, useTheme } from '../theme'
+import { useHubUrl } from '../hub'
+
+export function BrandMark() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" className="flex-none">
+      <rect width="28" height="28" rx="8" fill="var(--ds-ink)" />
+      <path d="M6.5 12.2 14 7.5l7.5 4.7V21h-15z" fill="var(--accent)" />
+      <rect x="9.5" y="14" width="9" height="1.7" rx="0.5" fill="var(--ds-ink)" />
+      <rect x="9.5" y="17.1" width="9" height="1.7" rx="0.5" fill="var(--ds-ink)" />
+    </svg>
+  )
+}
+
+export function BrandName() {
+  return (
+    <span className="brand-name">
+      Garasi<span>Vehicle ledger</span>
+    </span>
+  )
+}
+
+const THEME_NAMES = { system: 'System', light: 'Light', dark: 'Dark' } as const
+
+/** Cycles System → Light → Dark, like the other Ledger Suite apps. */
+export function ThemeButton() {
+  const theme = useTheme()
+  const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]
+  const Icon = theme === 'system' ? Monitor : theme === 'light' ? Sun : Moon
+  return (
+    <button
+      type="button"
+      className="iconbtn"
+      onClick={() => setTheme(next)}
+      title={`Theme: ${THEME_NAMES[theme]}`}
+      aria-label={`Theme: ${THEME_NAMES[theme]}. Switch to ${next}`}
+    >
+      <Icon />
+    </button>
+  )
+}
+
+/** Suite 2x2 grid icon (rounded squares, stroke 1.75). */
+function HubIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </svg>
+  )
+}
+
+/** Link back to the hub dashboard; only rendered when the server sets HUB_URL. */
+export function HubLink() {
+  const hubUrl = useHubUrl()
+  if (!hubUrl) return null
+  return (
+    <a className="iconbtn hublink" href={hubUrl} aria-label="Dashboard" title="Dashboard">
+      <HubIcon />
+      <span className="hublink-l">Dashboard</span>
+    </a>
+  )
+}

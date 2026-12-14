@@ -83,22 +83,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
   if (!status) {
     return (
-      <div className="grid min-h-screen place-items-center bg-ink p-6 text-paper">
+      <div className="grid min-h-screen place-items-center p-6">
         {error ? (
           <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-            <div className="grid size-12 place-items-center rounded-xl bg-accent text-ink">
+            <div className="grid size-12 place-items-center rounded-ds bg-ink text-accent">
               <Database className="size-5" />
             </div>
             <div>
-              <h1 className="text-lg font-semibold">Can't reach Garasi</h1>
-              <p className="mt-1 text-sm text-paper/60">{error}</p>
+              <h1 className="text-lg font-semibold tracking-[-0.02em]">Can't reach Garasi</h1>
+              <p className="mt-1 text-sm text-muted">{error}</p>
             </div>
-            <button className="btn-primary bg-paper text-ink hover:bg-paper/90" onClick={refresh}>
-              <RefreshCw className="size-4" /> Try again
+            <button type="button" className="btn primary" onClick={refresh}>
+              <RefreshCw /> Try again
             </button>
           </div>
         ) : (
-          <Loader2 className="size-6 animate-spin text-paper/50" aria-label="Loading" />
+          <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading" />
         )}
       </div>
     )

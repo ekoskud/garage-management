@@ -1,28 +1,59 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { House, Warehouse } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { ApiError, PIN_LENGTH, api, pinProblem, session } from '../api'
 import { PinPad } from './PinPad'
-import { useHubUrl } from '../hub'
+import { BrandMark, BrandName, HubLink, ThemeButton } from '../components/chrome'
 
-function Shell({ title, subtitle, children }: { title: string; subtitle: ReactNode; children: ReactNode }) {
-  const hubUrl = useHubUrl()
+/** Ledger Suite login layout: brand art on the left, PIN pane on the right. */
+export function AuthShell({ title, subtitle, children }: { title: string; subtitle: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-10 bg-ink px-6 py-12 text-paper">
-      <div className="flex flex-col items-center gap-4 text-center">
-        <div className="grid size-12 place-items-center rounded-2xl bg-accent text-ink">
-          <Warehouse className="size-6" />
+    <div className="auth-wrap">
+      <div className="auth-art" aria-hidden="true">
+        <div className="art-card a1" />
+        <div className="art-card a2">
+          <span className="art-l">Monthly spend</span>
+          <span className="art-plate">D 1987 XYZ</span>
+          <div className="art-bars">
+            <i style={{ height: '34%' }} />
+            <i style={{ height: '58%' }} />
+            <i style={{ height: '26%' }} />
+            <i style={{ height: '80%' }} />
+            <i className="hi" style={{ height: '100%' }} />
+            <i style={{ height: '46%' }} />
+          </div>
         </div>
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          <div className="mt-1.5 min-h-5 text-sm text-paper/55">{subtitle}</div>
+        <div className="art-copy">
+          <p className="eyebrow">Private · Self-hosted</p>
+          <p className="art-title">
+            <span>Every vehicle, every receipt,</span>
+            <span>in one quiet garage.</span>
+          </p>
         </div>
       </div>
-      {children}
-      {hubUrl && (
-        <a href={hubUrl} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-paper/70 transition hover:bg-white/5 hover:text-paper">
-          <House className="size-4" /> Dashboard
-        </a>
-      )}
+      <main className="auth-pane">
+        <div className="auth-top">
+          <div className="brand">
+            <BrandMark />
+            <BrandName />
+          </div>
+          <div className="auth-tools">
+            <HubLink />
+            <ThemeButton />
+          </div>
+        </div>
+        <div className="auth">
+          <div className="auth-head">
+            <h1>{title}</h1>
+            <div className="hint" aria-live="polite">
+              {subtitle}
+            </div>
+          </div>
+          {children}
+        </div>
+        <p className="auth-foot">
+          <Lock aria-hidden="true" /> Your data stays on your own server.
+        </p>
+      </main>
     </div>
   )
 }
@@ -63,7 +94,7 @@ export function LoginScreen({ notice, initialLockout, onUnlocked }: { notice?: s
 
   const subtitle = wait > 0 ? `Too many wrong attempts. Try again in ${wait}s.` : (error ?? notice ?? 'Enter your PIN to unlock')
   return (
-    <Shell title="Garasi is locked" subtitle={<span className={error || wait ? 'text-[#ff8a80]' : ''}>{subtitle}</span>}>
+    <AuthShell title="Garasi is locked" subtitle={<span className={error || wait ? 'font-medium text-bad' : ''}>{subtitle}</span>}>
       <PinPad
         value={pin}
         onChange={(v) => {
@@ -74,7 +105,7 @@ export function LoginScreen({ notice, initialLockout, onUnlocked }: { notice?: s
         disabled={busy || wait > 0}
         error={shake}
       />
-    </Shell>
+    </AuthShell>
   )
 }
 
@@ -124,11 +155,11 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
   }, [busy, step, first, onDone])
 
   return (
-    <Shell
+    <AuthShell
       title={step === 'create' ? 'Create a PIN' : 'Confirm your PIN'}
       subtitle={
         error ? (
-          <span className="text-[#ff8a80]">{error}</span>
+          <span className="font-medium text-bad">{error}</span>
         ) : step === 'create' ? (
           'Choose 6 digits. You will need it every time you open Garasi.'
         ) : (
@@ -146,11 +177,11 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
         disabled={busy}
         error={shake}
       />
-      <div className="flex gap-2">
+      <div className="steps" aria-hidden="true">
         {(['create', 'confirm'] as const).map((s) => (
-          <span key={s} className={`h-1 w-8 rounded-full ${step === s ? 'bg-accent' : 'bg-paper/20'}`} />
+          <span key={s} className={step === s ? 'on' : ''} />
         ))}
       </div>
-    </Shell>
+    </AuthShell>
   )
 }

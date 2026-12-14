@@ -2,16 +2,16 @@
 // App owns the data-loading hooks; remount it on hot updates so a changed hook
 // list in useGarage never reuses stale hook state.
 import { useEffect, useState } from 'react'
-import { Database, Loader2, Plus, RefreshCw } from 'lucide-react'
+import { CircleAlert, CircleCheck, Database, Loader2, Plus, RefreshCw } from 'lucide-react'
 import type { Expense, Vehicle } from './data'
 import { useGarage } from './store'
-import { SECURITY, Sidebar, TRANSACTIONS } from './components/Sidebar'
+import { Dock, SECURITY, Sidebar, TRANSACTIONS, VEHICLES } from './components/Sidebar'
 import { SecurityView } from './components/SecurityView'
-import { Overview } from './components/Overview'
+import { Overview, VehiclesView } from './components/Overview'
 import { VehicleView } from './components/VehicleView'
 import { ExpenseTable } from './components/ExpenseTable'
 import { ExpenseForm, VehicleForm } from './components/Forms'
-import { Modal } from './components/ui'
+import { Modal, PageHead, plural } from './components/ui'
 
 type Dialog =
   | { kind: 'vehicle'; vehicle?: Vehicle }
@@ -35,18 +35,18 @@ export default function App() {
 
   if (!data) {
     return (
-      <div className="grid min-h-screen place-items-center bg-paper p-6 text-ink">
+      <div className="grid min-h-screen place-items-center p-6">
         {loadError ? (
           <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-            <div className="grid size-12 place-items-center rounded-xl bg-ink text-accent">
+            <div className="grid size-12 place-items-center rounded-ds bg-ink text-accent">
               <Database className="size-5" />
             </div>
             <div>
               <h1 className="text-lg font-semibold">Can't open the garage database</h1>
               <p className="mt-1 text-sm text-muted">{loadError}</p>
             </div>
-            <button className="btn-primary" onClick={reload}>
-              <RefreshCw className="size-4" /> Try again
+            <button type="button" className="btn primary" onClick={reload}>
+              <RefreshCw /> Try again
             </button>
           </div>
         ) : (
@@ -81,87 +81,85 @@ export default function App() {
     return true
   }
 
-  return (
-    <div className="flex min-h-screen flex-col bg-paper text-ink lg:flex-row">
-      <Sidebar
-        data={data}
-        current={current === TRANSACTIONS || current === SECURITY ? current : (vehicle?.id ?? null)}
-        onSelect={select}
-        onAddVehicle={() => setDialog({ kind: 'vehicle' })}
-      />
+  // Which page is showing: a vehicle id, one of the page constants, or null for the overview.
+  const view = current === TRANSACTIONS || current === SECURITY || current === VEHICLES ? current : (vehicle?.id ?? null)
+  const logExpense = () => setDialog({ kind: 'expense', vehicleId: vehicle?.id })
+  const addVehicle = () => setDialog({ kind: 'vehicle' })
 
-      <main className="min-w-0 flex-1 px-5 py-8 sm:px-8 lg:px-12 lg:py-12">
-        <div className="mx-auto max-w-6xl">
-          {current === SECURITY ? (
-            <SecurityView notify={(text, error) => setToast({ text, error })} />
-          ) : current === TRANSACTIONS ? (
-            <div className="flex flex-col gap-8">
-              <header className="flex flex-col gap-1">
-                <p className="text-xs font-medium tracking-[0.12em] text-muted uppercase">Ledger</p>
-                <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">All transactions</h1>
-              </header>
-              <ExpenseTable
-                title="All vehicles"
-                expenses={data.expenses}
-                vehicles={data.vehicles}
-                showVehicle
-                category={txCategory}
-                onCategory={setTxCategory}
-                onEdit={(e) => setDialog({ kind: 'expense', expense: e })}
-                onDelete={confirmDelete}
-                onOpenVehicle={select}
-                csvName="garage-transactions"
-              />
-            </div>
-          ) : vehicle ? (
-            <VehicleView
-              key={vehicle.id}
-              vehicle={vehicle}
-              allVehicles={data.vehicles}
-              expenses={data.expenses.filter((e) => e.vehicleId === vehicle.id)}
-              onAdd={() => setDialog({ kind: 'expense', vehicleId: vehicle.id })}
+  return (
+    <div className="shell">
+      <Sidebar data={data} current={view} onSelect={select} onAddVehicle={addVehicle} />
+
+      <main className="app-content">
+        {view === SECURITY ? (
+          <SecurityView data={data} notify={(text, error) => setToast({ text, error })} />
+        ) : view === VEHICLES ? (
+          <VehiclesView data={data} onOpen={select} onAddVehicle={addVehicle} />
+        ) : view === TRANSACTIONS ? (
+          <>
+            <PageHead
+              sub={plural(data.expenses.length, 'transaction')}
+              title="Transactions"
+              actions={
+                data.vehicles.length > 0 && (
+                  <button type="button" className="btn primary" onClick={logExpense}>
+                    <Plus /> Log expense
+                  </button>
+                )
+              }
+            />
+            <ExpenseTable
+              title="All vehicles"
+              expenses={data.expenses}
+              vehicles={data.vehicles}
+              showVehicle
+              category={txCategory}
+              onCategory={setTxCategory}
               onEdit={(e) => setDialog({ kind: 'expense', expense: e })}
               onDelete={confirmDelete}
-              onEditVehicle={() => setDialog({ kind: 'vehicle', vehicle })}
-              onDeleteVehicle={() => {
-                if (confirm(`Delete ${vehicle.name} and all its expenses?`)) {
-                  attempt(() => garage.deleteVehicle(vehicle.id), 'Vehicle deleted')
-                    .then(() => select(null))
-                    .catch(() => {})
-                }
-              }}
+              onOpenVehicle={select}
+              csvName="garage-transactions"
             />
-          ) : (
-            <Overview
-              data={data}
-              onOpen={select}
-              onViewAll={() => select(TRANSACTIONS)}
-              onEditExpense={(id) => {
-                const e = data.expenses.find((x) => x.id === id)
-                if (e) setDialog({ kind: 'expense', expense: e })
-              }}
-            />
-          )}
-        </div>
+          </>
+        ) : vehicle ? (
+          <VehicleView
+            key={vehicle.id}
+            vehicle={vehicle}
+            allVehicles={data.vehicles}
+            expenses={data.expenses.filter((e) => e.vehicleId === vehicle.id)}
+            onAdd={() => setDialog({ kind: 'expense', vehicleId: vehicle.id })}
+            onEdit={(e) => setDialog({ kind: 'expense', expense: e })}
+            onDelete={confirmDelete}
+            onEditVehicle={() => setDialog({ kind: 'vehicle', vehicle })}
+            onDeleteVehicle={() => {
+              if (confirm(`Delete ${vehicle.name} and all its expenses?`)) {
+                attempt(() => garage.deleteVehicle(vehicle.id), 'Vehicle deleted')
+                  .then(() => select(null))
+                  .catch(() => {})
+              }
+            }}
+          />
+        ) : (
+          <Overview
+            data={data}
+            onOpen={select}
+            onViewAll={() => select(TRANSACTIONS)}
+            onAddVehicle={addVehicle}
+            onLogExpense={logExpense}
+            onEditExpense={(id) => {
+              const e = data.expenses.find((x) => x.id === id)
+              if (e) setDialog({ kind: 'expense', expense: e })
+            }}
+          />
+        )}
       </main>
 
-      {data.vehicles.length > 0 && current !== SECURITY && (
-        <button
-          onClick={() => setDialog({ kind: 'expense', vehicleId: vehicle?.id })}
-          className="fixed right-5 bottom-5 z-40 flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-ink shadow-xl shadow-ink/20 transition hover:-translate-y-0.5 lg:right-8 lg:bottom-8"
-        >
-          <Plus className="size-4" /> Log expense
-        </button>
-      )}
+      <Dock current={view} onSelect={select} />
 
       {toast && (
-        <div
-          role="status"
-          className={`fixed bottom-5 left-1/2 z-[60] max-w-[90vw] -translate-x-1/2 rounded-xl px-4 py-2.5 text-sm shadow-xl ${
-            toast.error ? 'bg-danger text-white' : 'bg-ink text-paper'
-          }`}
-        >
-          {toast.text}
+        <div role={toast.error ? 'alert' : 'status'} className={`toast ${toast.error ? 'err' : 'ok'}`}>
+          {toast.error ? <CircleAlert aria-hidden="true" /> : <CircleCheck aria-hidden="true" />}
+          <span>{toast.text}</span>
         </div>
       )}
 

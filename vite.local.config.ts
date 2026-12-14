@@ -9,7 +9,7 @@ function fillHtmlSlots(): Plugin {
   const slots: Record<string, string> = {
     'figma:lang': 'en',
     'figma:title': 'Garasi — Personal Garage',
-    'figma:head-end': '<link rel="icon" type="image/svg+xml" href="/favicon.svg" />\n    <meta name="theme-color" content="#17171b" />',
+    'figma:head-end': '<link rel="icon" type="image/svg+xml" href="./favicon.svg" />\n    <link rel="preload" href="./fonts/geist.woff2" as="font" type="font/woff2" crossorigin />',
   }
   return {
     name: 'garasi-html-slots',

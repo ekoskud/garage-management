@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, FileDown, Pencil, Search, Trash2, X } from 'lucide-react'
-import { categoryColor, formatDate, formatIDR, type Expense, type Vehicle } from '../data'
+import { formatDate, formatIDR, type Expense, type Vehicle } from '../data'
 import { Pagination } from './Pagination'
-import { Plate } from './ui'
+import { Plate, catStyle } from './ui'
 
 type SortKey = 'date' | 'amount' | 'odometer' | 'category' | 'vehicle'
 
@@ -100,85 +100,79 @@ export function ExpenseTable({
     setSort((p) => (p.key === key ? { key, dir: (p.dir * -1) as 1 | -1 } : { key, dir: key === 'category' || key === 'vehicle' ? 1 : -1 }))
 
   const SortHead = ({ k, label, className = '' }: { k: SortKey; label: string; className?: string }) => (
-    <th className={`px-3 py-2.5 font-medium ${className}`} aria-sort={sort.key === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
-      <button onClick={() => toggleSort(k)} className={`group/s inline-flex items-center gap-1 hover:text-ink ${sort.key === k ? 'text-ink' : ''}`}>
+    <th className={className} aria-sort={sort.key === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" onClick={() => toggleSort(k)} className={`sortbtn ${sort.key === k ? 'on' : ''}`}>
         {label}
-        {sort.key === k ? (
-          sort.dir === -1 ? <ArrowDown className="size-3" /> : <ArrowUp className="size-3" />
-        ) : (
-          <ArrowUpDown className="size-3 opacity-0 group-hover/s:opacity-60" />
-        )}
+        {sort.key === k ? sort.dir === -1 ? <ArrowDown aria-hidden="true" /> : <ArrowUp aria-hidden="true" /> : <ArrowUpDown aria-hidden="true" />}
       </button>
     </th>
   )
 
-  const select = 'input py-1.5 pr-7 text-xs'
-
   return (
-    <section className="overflow-hidden rounded-2xl border border-line bg-white">
-      <div className="flex flex-col gap-3 px-6 pt-5 pb-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">
-            {title} <span className="ml-1 font-mono text-xs font-normal text-muted">{rows.length}</span>
-          </h2>
-          <div className="flex items-center gap-2">
-            {actions}
-            <button className="btn-secondary px-2.5 py-1.5 text-xs" onClick={exportCsv} disabled={!rows.length}>
-              <FileDown className="size-3.5" /> CSV
-            </button>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-48 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-            <input
-              className="input w-full py-1.5 pl-9"
-              placeholder={showVehicle ? 'Search description, vehicle, plate' : 'Search description'}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </div>
-          {showVehicle && (
-            <select className={select} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label="Filter by vehicle">
-              <option value="">All vehicles</option>
-              {vehicles.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          )}
-          <select className={select} value={category ?? ''} onChange={(e) => onCategory(e.target.value || null)} aria-label="Filter by category">
-            <option value="">All categories</option>
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <select className={select} value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter by year">
-            <option value="">All years</option>
-            {years.map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-          </select>
-          {hasFilters && (
-            <button className="btn-ghost gap-1 px-2 py-1.5 text-xs text-muted hover:text-ink" onClick={clearFilters}>
-              <X className="size-3.5" /> Clear
-            </button>
-          )}
+    <section className="panel overflow-hidden" aria-label={title}>
+      <div className="flex items-center justify-between gap-3 px-[22px] pt-[18px] pb-1">
+        <h2 className="flex items-center gap-2">
+          {title} <span className="n">{rows.length}</span>
+        </h2>
+        <div className="flex items-center gap-2">
+          {actions}
+          <button type="button" className="btn ghost sm" onClick={exportCsv} disabled={!rows.length}>
+            <FileDown /> CSV
+          </button>
         </div>
       </div>
+      <div className="toolbar">
+        <label className="search">
+          <span className="sr-only">Search</span>
+          <Search aria-hidden="true" />
+          <input
+            className="input"
+            type="search"
+            placeholder={showVehicle ? 'Search description, vehicle or plate' : 'Search description'}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {showVehicle && (
+          <select className="input" value={vehicleId} onChange={(e) => setVehicleId(e.target.value)} aria-label="Filter by vehicle">
+            <option value="">All vehicles</option>
+            {vehicles.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <select className="input" value={category ?? ''} onChange={(e) => onCategory(e.target.value || null)} aria-label="Filter by category">
+          <option value="">All categories</option>
+          {categories.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <select className="input" value={year} onChange={(e) => setYear(e.target.value)} aria-label="Filter by year">
+          <option value="">All years</option>
+          {years.map((y) => (
+            <option key={y}>{y}</option>
+          ))}
+        </select>
+        {hasFilters && (
+          <button type="button" className="btn quiet sm" onClick={clearFilters}>
+            <X /> Clear
+          </button>
+        )}
+      </div>
 
-      <div className="overflow-x-auto">
-        <table className={`w-full text-sm ${showVehicle ? 'min-w-[820px]' : 'min-w-[660px]'}`}>
-          <thead className="border-y border-line bg-paper/60 text-left text-xs text-muted">
+      <div className="tbl-scroll">
+        <table className={`ledger-table text-sm ${showVehicle ? 'min-w-[860px]' : 'min-w-[680px]'}`}>
+          <thead>
             <tr>
-              <SortHead k="date" label="Date" className="pl-6" />
+              <SortHead k="date" label="Date" />
               {showVehicle && <SortHead k="vehicle" label="Vehicle" />}
               <SortHead k="category" label="Category" />
-              <th className="px-3 py-2.5 font-medium">Description</th>
-              <SortHead k="odometer" label="Odometer" className="text-right" />
-              <SortHead k="amount" label="Amount" className="text-right" />
-              <th className="w-20 pr-6">
+              <th>Description</th>
+              <SortHead k="odometer" label="Odometer" className="num" />
+              <SortHead k="amount" label="Amount" className="num" />
+              <th className="w-24">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -186,14 +180,15 @@ export function ExpenseTable({
           <tbody>
             {visible.map((e) => {
               const v = vMap[e.vehicleId]
+              const name = e.description || e.category
               return (
-                <tr key={e.id} className="group border-b border-line last:border-0 hover:bg-paper/60">
-                  <td className="py-3 pr-3 pl-6 font-mono text-xs whitespace-nowrap text-muted">{formatDate(e.date)}</td>
+                <tr key={e.id} className="group">
+                  <td className="whitespace-nowrap text-ink-2">{formatDate(e.date)}</td>
                   {showVehicle && (
-                    <td className="px-3 py-3">
+                    <td>
                       {v ? (
-                        <button className="flex flex-col items-start gap-1 text-left hover:underline" onClick={() => onOpenVehicle?.(v.id)}>
-                          <span className="text-sm whitespace-nowrap">{v.name}</span>
+                        <button type="button" className="flex flex-col items-start gap-1 text-left hover:underline" onClick={() => onOpenVehicle?.(v.id)}>
+                          <span className="font-medium whitespace-nowrap">{v.name}</span>
                           <Plate plate={v.plate} size="sm" />
                         </button>
                       ) : (
@@ -201,26 +196,28 @@ export function ExpenseTable({
                       )}
                     </td>
                   )}
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  <td className="whitespace-nowrap">
                     <button
+                      type="button"
                       onClick={() => onCategory(category === e.category ? null : e.category)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line px-2 py-0.5 text-xs hover:border-ink/40"
+                      className="catchip"
+                      style={catStyle(e.category)}
                       title={`Filter by ${e.category}`}
+                      aria-pressed={category === e.category}
                     >
-                      <span className="size-1.5 rounded-full" style={{ background: categoryColor(e.category) }} />
                       {e.category}
                     </button>
                   </td>
-                  <td className="px-3 py-3">{e.description || <span className="text-muted">—</span>}</td>
-                  <td className="px-3 py-3 text-right font-mono text-xs whitespace-nowrap text-muted">{e.odometer.toLocaleString('en-US')}</td>
-                  <td className="px-3 py-3 text-right font-mono whitespace-nowrap">{formatIDR(e.amount)}</td>
-                  <td className="py-3 pr-6 pl-2">
-                    <div className="flex justify-end gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                      <button className="btn-ghost p-1.5" onClick={() => onEdit(e)} aria-label="Edit">
-                        <Pencil className="size-3.5" />
+                  <td className="font-medium">{e.description || <span className="font-normal text-muted">—</span>}</td>
+                  <td className="num font-mono text-[11.5px] whitespace-nowrap text-muted">{e.odometer.toLocaleString('en-US')}</td>
+                  <td className="num font-medium whitespace-nowrap">{formatIDR(e.amount)}</td>
+                  <td className="num">
+                    <div className="inline-flex justify-end gap-1.5 opacity-100 transition sm:opacity-50 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+                      <button type="button" className="iconbtn sm" onClick={() => onEdit(e)} aria-label={`Edit ${name}`} title="Edit">
+                        <Pencil />
                       </button>
-                      <button className="btn-ghost p-1.5 text-danger" onClick={() => onDelete(e)} aria-label="Delete">
-                        <Trash2 className="size-3.5" />
+                      <button type="button" className="iconbtn sm danger" onClick={() => onDelete(e)} aria-label={`Delete ${name}`} title="Delete">
+                        <Trash2 />
                       </button>
                     </div>
                   </td>
@@ -229,11 +226,11 @@ export function ExpenseTable({
             })}
             {!visible.length && (
               <tr>
-                <td colSpan={cols} className="px-6 py-12 text-center text-sm text-muted">
+                <td colSpan={cols} className="px-6! py-14! text-center text-sm text-muted">
                   {expenses.length ? (
                     <>
                       No transactions match these filters.{' '}
-                      <button className="font-medium text-ink underline" onClick={clearFilters}>
+                      <button type="button" className="font-medium text-ink underline underline-offset-3" onClick={clearFilters}>
                         Clear filters
                       </button>
                     </>
@@ -245,21 +242,21 @@ export function ExpenseTable({
             )}
           </tbody>
           {visible.length > 0 && (
-            <tfoot className="border-t border-line bg-paper/60 text-xs">
+            <tfoot>
               {pages > 1 && (
                 <tr>
-                  <td colSpan={cols - 2} className="py-2.5 pl-6 text-muted">
+                  <td colSpan={cols - 2} className="text-muted">
                     This page
                   </td>
-                  <td className="px-3 py-2.5 text-right font-mono whitespace-nowrap">{formatIDR(pageTotal)}</td>
+                  <td className="num whitespace-nowrap">{formatIDR(pageTotal)}</td>
                   <td />
                 </tr>
               )}
-              <tr className={pages > 1 ? 'border-t border-line' : ''}>
-                <td colSpan={cols - 2} className="py-3 pl-6 text-muted">
+              <tr>
+                <td colSpan={cols - 2} className="text-muted">
                   {hasFilters ? 'Filtered total' : 'Total'} · {rows.length} {rows.length === 1 ? 'entry' : 'entries'}
                 </td>
-                <td className="px-3 py-3 text-right font-mono text-sm font-semibold whitespace-nowrap">{formatIDR(filteredTotal)}</td>
+                <td className="num text-sm font-semibold whitespace-nowrap">{formatIDR(filteredTotal)}</td>
                 <td />
               </tr>
             </tfoot>

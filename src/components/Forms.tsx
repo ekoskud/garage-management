@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { CATEGORIES, type Expense, type Powertrain, type Vehicle, type VehicleType } from '../data'
-import { Field } from './ui'
+import { Field, catStyle } from './ui'
 
 /** Submit helper: shows a busy state and keeps the dialog open with the error if saving fails. */
 function useSubmit() {
@@ -22,7 +22,9 @@ function useSubmit() {
 
 function FormError({ error }: { error: string | null }) {
   if (!error) return null
-  return <p className="col-span-2 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p>
+  return <p className="form-error col-span-2" role="alert">
+      {error}
+    </p>
 }
 
 export function VehicleForm({
@@ -48,30 +50,26 @@ export function VehicleForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid grid-cols-2 gap-4">
+    <form onSubmit={submit} className="grid grid-cols-2 gap-x-3.5 gap-y-4">
       <Field label="Name" className="col-span-2">
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Honda Civic" required autoFocus />
       </Field>
       <Field label="Plate number">
-        <input className="input font-mono uppercase" value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="D 1234 ABC" required />
+        <input className="input font-mono tracking-[0.06em] uppercase" value={plate} onChange={(e) => setPlate(e.target.value)} placeholder="D 1234 ABC" required />
       </Field>
       <Field label="Year">
-        <input className="input font-mono" type="number" value={year} onChange={(e) => setYear(e.target.value)} min={1900} max={2100} />
+        <input className="input" type="number" value={year} onChange={(e) => setYear(e.target.value)} min={1900} max={2100} />
       </Field>
-      <Field label="Type">
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-line/60 p-1">
+      <div className="flex min-w-0 flex-col">
+        <span className="field-label" id="vehicle-type-label">Type</span>
+        <div className="seg flex" role="group" aria-labelledby="vehicle-type-label">
           {(['car', 'motorcycle'] as const).map((t) => (
-            <button
-              type="button"
-              key={t}
-              onClick={() => setType(t)}
-              className={`rounded-md py-1.5 text-sm capitalize ${type === t ? 'bg-white font-medium shadow-sm' : 'text-muted'}`}
-            >
+            <button type="button" key={t} onClick={() => setType(t)} aria-pressed={type === t} className="min-h-[34px]! capitalize">
               {t}
             </button>
           ))}
         </div>
-      </Field>
+      </div>
       <Field label="Powertrain">
         <select className="input" value={powertrain} onChange={(e) => setPowertrain(e.target.value as Powertrain)}>
           {['Gasoline', 'Diesel', 'EV', 'Hybrid'].map((p) => (
@@ -80,11 +78,11 @@ export function VehicleForm({
         </select>
       </Field>
       <FormError error={error} />
-      <div className="col-span-2 mt-2 flex justify-end gap-2">
-        <button type="button" className="btn-secondary" onClick={onCancel}>
+      <div className="form-actions col-span-2">
+        <button type="button" className="btn ghost" onClick={onCancel}>
           Cancel
         </button>
-        <button className="btn-primary disabled:opacity-60" disabled={busy}>
+        <button className="btn primary" disabled={busy}>
           {busy ? 'Saving…' : initial ? 'Save changes' : 'Add vehicle'}
         </button>
       </div>
@@ -127,7 +125,7 @@ export function ExpenseForm({
   }
 
   return (
-    <form onSubmit={submit} className="grid grid-cols-2 gap-4">
+    <form onSubmit={submit} className="grid grid-cols-2 gap-x-3.5 gap-y-4">
       <Field label="Vehicle" className="col-span-2">
         <select
           className="input"
@@ -144,36 +142,30 @@ export function ExpenseForm({
           ))}
         </select>
       </Field>
-      <Field label="Category" className="col-span-2">
-        <div className="flex flex-wrap gap-1.5">
+      <div className="col-span-2 flex flex-col">
+        <span className="field-label">Category</span>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Category">
           {categories.map((c) => (
-            <button
-              type="button"
-              key={c}
-              onClick={() => setCategory(c)}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-                category === c ? 'border-ink bg-ink text-paper' : 'border-line bg-white text-ink hover:border-ink/40'
-              }`}
-            >
+            <button type="button" key={c} onClick={() => setCategory(c)} aria-pressed={category === c} className="catbtn" style={catStyle(c)}>
               {c}
             </button>
           ))}
         </div>
-      </Field>
+      </div>
       <Field label="Description" className="col-span-2">
         <input className="input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="e.g. Ganti Oli" />
       </Field>
       <Field label="Date">
-        <input className="input font-mono" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       </Field>
       <Field label="Odometer (km)">
-        <input className="input font-mono" type="number" min={0} value={odometer} onChange={(e) => setOdometer(e.target.value)} />
+        <input className="input" type="number" min={0} value={odometer} onChange={(e) => setOdometer(e.target.value)} />
       </Field>
       <Field label="Amount (IDR)" className="col-span-2">
         <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm text-muted">Rp</span>
+          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg font-medium text-muted">Rp</span>
           <input
-            className="input w-full pl-10 font-mono text-lg"
+            className="input amount pl-13"
             inputMode="numeric"
             value={amount ? Number(amount.replace(/[^\d]/g, '')).toLocaleString('en-US') : ''}
             onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))}
@@ -184,17 +176,17 @@ export function ExpenseForm({
         </div>
       </Field>
       <FormError error={error} />
-      <div className="col-span-2 mt-2 flex items-center gap-2">
+      <div className="form-actions col-span-2">
         {onDelete && (
-          <button type="button" className="btn-ghost mr-auto text-danger" onClick={onDelete}>
+          <button type="button" className="btn danger-text mr-auto" onClick={onDelete}>
             Delete
           </button>
         )}
         <div className="ml-auto flex gap-2">
-          <button type="button" className="btn-secondary" onClick={onCancel}>
+          <button type="button" className="btn ghost" onClick={onCancel}>
             Cancel
           </button>
-          <button className="btn-primary disabled:opacity-60" disabled={busy}>
+          <button className="btn primary" disabled={busy}>
             {busy ? 'Saving…' : initial ? 'Save changes' : 'Add expense'}
           </button>
         </div>

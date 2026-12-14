@@ -1,17 +1,18 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { X, Car, Bike } from 'lucide-react'
 import { categoryColor, type VehicleType } from '../data'
 
+/** License plate badge: a physical object, so it keeps its white/black look in both themes. */
 export function Plate({ plate, size = 'md' }: { plate: string; size?: 'sm' | 'md' | 'lg' }) {
   const s =
     size === 'lg'
-      ? 'text-lg px-3 py-1 tracking-[0.12em]'
+      ? 'text-[15px] px-2.5 py-0.5 tracking-[0.12em] border-2'
       : size === 'sm'
-        ? 'text-[10px] px-1.5 py-0.5 tracking-[0.08em]'
-        : 'text-xs px-2 py-0.5 tracking-[0.1em]'
+        ? 'text-[10px] px-1.5 py-px tracking-[0.08em] border-[1.5px]'
+        : 'text-[11.5px] px-2 py-0.5 tracking-[0.1em] border-2'
   return (
     <span
-      className={`plate inline-flex items-center whitespace-nowrap rounded-[4px] border-2 border-ink bg-white font-mono font-semibold text-ink ${s}`}
+      className={`plate inline-flex items-center rounded-[4px] border-[#0f1211] bg-white font-mono font-semibold whitespace-nowrap text-[#0f1211] ${s}`}
     >
       {plate}
     </span>
@@ -19,16 +20,18 @@ export function Plate({ plate, size = 'md' }: { plate: string; size?: 'sm' | 'md
 }
 
 export function VehicleIcon({ type, className = 'size-4' }: { type: VehicleType; className?: string }) {
-  return type === 'motorcycle' ? <Bike className={className} /> : <Car className={className} />
+  return type === 'motorcycle' ? <Bike className={className} aria-hidden="true" /> : <Car className={className} aria-hidden="true" />
 }
 
+export const catStyle = (category: string) => ({ '--c': categoryColor(category) }) as CSSProperties
+
 export function CategoryDot({ category }: { category: string }) {
-  return <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: categoryColor(category) }} />
+  return <span className="inline-block size-2 shrink-0 rounded-full" style={{ background: categoryColor(category) }} aria-hidden="true" />
 }
 
 export function CategoryBar({ categories, total, height = 'h-2' }: { categories: [string, number][]; total: number; height?: string }) {
   return (
-    <div className={`flex w-full gap-0.5 overflow-hidden rounded-full bg-line ${height}`}>
+    <div className={`flex w-full gap-0.5 overflow-hidden rounded-[3px] bg-surface-3 ${height}`}>
       {categories.map(([c, v]) => (
         <div key={c} title={c} style={{ width: `${(v / (total || 1)) * 100}%`, background: categoryColor(c) }} />
       ))}
@@ -37,35 +40,61 @@ export function CategoryBar({ categories, total, height = 'h-2' }: { categories:
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const titleId = useId()
+  const sheet = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+
   useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', h)
-    return () => window.removeEventListener('keydown', h)
-  }, [onClose])
+    const opener = document.activeElement as HTMLElement | null
+    const el = sheet.current
+    // Focus the first field unless a child already took focus (autoFocus).
+    if (el && !el.contains(document.activeElement)) el.querySelector<HTMLElement>('input, select, textarea, button')?.focus()
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close.current()
+      // Keep keyboard focus inside the dialog.
+      if (e.key === 'Tab' && el) {
+        const items = [...el.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href]')].filter((n) => !n.hasAttribute('disabled'))
+        if (!items.length) return
+        const first = items[0]
+        const last = items[items.length - 1]
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+      if (opener && document.body.contains(opener)) opener.focus()
+    }
+  }, [])
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 backdrop-blur-[2px] sm:items-center sm:p-6" onMouseDown={onClose}>
-      <div
-        className="w-full max-w-lg rounded-t-2xl bg-paper shadow-2xl sm:rounded-2xl"
-        onMouseDown={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-      >
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 className="text-base font-semibold">{title}</h2>
-          <button onClick={onClose} className="btn-ghost -mr-2 p-1.5" aria-label="Close">
-            <X className="size-4" />
+    <div className="scrim" onMouseDown={onClose}>
+      <div ref={sheet} className="sheet" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="sheet-head">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" onClick={onClose} className="iconbtn sm -mr-1.5 border-transparent bg-transparent" aria-label="Close">
+            <X />
           </button>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        {children}
       </div>
     </div>
   )
 }
 
-export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+export function Field({ label, children, className = '' }: { label: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <label className={`flex flex-col gap-1.5 ${className}`}>
-      <span className="text-xs font-medium text-muted">{label}</span>
+    <label className={`flex min-w-0 flex-col ${className}`}>
+      <span className="field-label">{label}</span>
       {children}
     </label>
   )
@@ -73,10 +102,24 @@ export function Field({ label, children, className = '' }: { label: string; chil
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[11px] font-medium tracking-[0.08em] text-muted uppercase">{label}</span>
-      <span className="font-mono text-xl font-semibold tracking-tight sm:text-2xl">{value}</span>
-      {sub && <span className="text-xs text-muted">{sub}</span>}
+    <div className="stat">
+      <div className="eyebrow">{label}</div>
+      <div className="v">{value}</div>
+      {sub && <div className="note">{sub}</div>}
     </div>
   )
 }
+
+export function PageHead({ sub, title, actions }: { sub?: ReactNode; title: ReactNode; actions?: ReactNode }) {
+  return (
+    <header className="pagehead">
+      <div className="min-w-0">
+        {sub && <p className="sub eyebrow">{sub}</p>}
+        {typeof title === 'string' ? <h1>{title}</h1> : title}
+      </div>
+      {actions && <div className="head-actions">{actions}</div>}
+    </header>
+  )
+}
+
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
