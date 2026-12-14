@@ -1,19 +1,38 @@
 # Garasi
 
-Personal garage expense tracker: a React app plus a small Node.js server that stores
-vehicles and expenses in a local SQLite database (`node:sqlite`, Node.js 22.13+).
-The app is protected by a 6-digit PIN. For the Windows desktop setup see
-[README-WINDOWS.md](README-WINDOWS.md).
+[![CI](https://github.com/ekoskud/garage-management/actions/workflows/ci.yml/badge.svg)](https://github.com/ekoskud/garage-management/actions/workflows/ci.yml)
 
-## Run locally
+Personal garage expense tracker: a React app plus a small Node.js server that stores vehicles and expenses in a local SQLite database (`node:sqlite`). The app is protected by a 6-digit PIN. Part of the Ledger Suite, together with Balance Sheet and Kartu Kredit Tracker.
+
+## Features
+
+- Vehicles (cars and motorcycles, with plate, year and powertrain) and their expenses (service, fuel, charging, tax, accessories and more, with odometer)
+- Overview with totals, a monthly chart and spending per vehicle; a transactions page across all vehicles
+- Search, filters by vehicle, category and year, sorting, pagination and CSV export
+- PDF report of every vehicle and expense, and a one-click download of the whole database
+- PIN lock with an escalating lockout after wrong PINs, auto-lock after inactivity and "sign out other browsers"
+- English and Indonesian interface, light / dark / system theme
+- No third-party requests: self-hosted fonts, no analytics
+
+## Quick start
+
+Requires **Node.js 22.13 or newer**. The app listens on http://localhost:4321 (the next free port is used if it is taken); open it and create a PIN.
+
+### Local (Node.js)
 
 ```sh
 npm ci
 npm run build:local
-npm start            # http://localhost:4321 (opens a browser)
+npm start            # opens a browser
 ```
 
-## Run with Docker
+The database is created at `data/garage.db`, with its first records loaded once from `server/seed.json` (empty in this repository). To use a settings file: `cp .env.example .env`, edit it, then `node --env-file=.env --no-warnings server/server.mjs`.
+
+### Windows
+
+Install Node.js LTS, then double-click **`Start Garasi.bat`**: the first run installs dependencies and builds the app, then it starts the server and opens your browser. **`Create Desktop Shortcut.bat`** adds a desktop icon, and **`Reset PIN.bat`** removes a forgotten PIN (your data is kept). See [README-WINDOWS.md](README-WINDOWS.md) for the full desktop guide.
+
+### Docker
 
 ```sh
 docker build -t garasi .
@@ -23,23 +42,22 @@ docker run -d --name garasi --init \
   garasi
 ```
 
-The database lives in the `/data` volume (`/data/garage.db`). Use `--init` (or
-`init: true` in Compose) so the server stops promptly on `docker stop`.
+The multi-stage image builds the app and runs only the Node server (no npm packages at runtime) as the unprivileged `node` user, with a health check on `/api/health`. The database lives in the `/data` volume (`/data/garage.db`). Use `--init` (or `init: true` in Compose) so the server stops promptly on `docker stop`.
 
-## Environment variables
+## Configuration
 
-| Variable      | Default                         | Description                                                        |
-|---------------|---------------------------------|--------------------------------------------------------------------|
-| `GARAGE_HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Address to listen on.                                            |
-| `GARAGE_PORT` | `4321`                          | Port to listen on (the next free port is tried if it is taken).    |
-| `GARAGE_DB`   | `data/garage.db` (`/data/garage.db` in Docker) | SQLite database file.                               |
-| `HUB_URL`     | unset                           | If set, shows a "Dashboard" link to this URL in the sidebar and on the PIN screen. |
+Environment variables; all are optional. [`.env.example`](.env.example) lists them with their defaults.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `GARAGE_HOST` | `127.0.0.1` (`0.0.0.0` in Docker) | Address to listen on; `0.0.0.0` allows other devices on your network |
+| `GARAGE_PORT` | `4321` | Port to listen on (the next free port is tried if it is taken); `--port <n>` on the command line overrides it |
+| `GARAGE_DB` | `data/garage.db` (`/data/garage.db` in Docker) | SQLite database file |
+| `HUB_URL` | (unset) | If set, shows a "Dashboard" link to this URL in the sidebar and on the PIN screen |
 
 ## Running behind a path prefix
 
-The build uses relative asset and API URLs, so the same build works at `/` and under a
-prefix such as `/garasi/`. The reverse proxy must strip the prefix and the app must be
-opened with a trailing slash. Caddy example:
+The build uses relative asset and API URLs, so the same build works at `/` and under a prefix such as `/garasi/`. Put it behind an HTTPS reverse proxy (Caddy, nginx, Cloudflare Tunnel); the proxy must strip the prefix and the app must be opened with a trailing slash. Caddy example:
 
 ```caddy
 redir /garasi /garasi/ 308
@@ -48,7 +66,46 @@ handle_path /garasi/* {
 }
 ```
 
-## Caveat: sessions are in memory
+Set `HUB_URL=/` to link back to the page at the root.
 
-PIN sessions are kept in server memory only. Restarting the server (or the container)
-signs everyone out, and the PIN has to be entered again.
+PIN sessions are kept in server memory only: restarting the server (or the container) signs everyone out, and the PIN has to be entered again.
+
+## Language
+
+The interface is available in English (default) and Indonesian. The **EN / ID** button in the sidebar and on the PIN screen switches it. The choice is stored in the browser under the `suite-lang` key, shared by every Ledger Suite app on the same origin and synced across open tabs; it is never guessed from the browser language. The PDF report follows the interface language. Texts live in `src/i18n/en.ts` and `src/i18n/id.ts`; `tsc` fails if a key is missing in either language.
+
+## Backup and restore
+
+- **Backup:** Settings → **Backup .db** downloads a complete, consistent copy of the database (`garage-YYYY-MM-DD.db`). **Export PDF** downloads a printable report.
+- **Restore:** stop Garasi, replace `data/garage.db` with the backup file (remove any `garage.db-wal` / `garage.db-shm` next to it), and start again. With Docker:
+
+  ```sh
+  docker stop garasi
+  docker run --rm -v garasi-data:/data -v "$PWD":/backup alpine \
+    sh -c 'rm -f /data/garage.db-wal /data/garage.db-shm && cp /backup/garage-YYYY-MM-DD.db /data/garage.db && chown 1000:1000 /data/garage.db'
+  docker start garasi
+  ```
+
+- **Forgot your PIN?** Stop Garasi and run `node server/reset-pin.mjs` (or `Reset PIN.bat`); vehicles and expenses are kept and the next start asks for a new PIN. With Docker: `docker stop garasi && docker run --rm -it -v garasi-data:/data garasi node server/reset-pin.mjs && docker start garasi`.
+
+The `.db` file can be opened with any SQLite tool (tables `vehicles` and `expenses`).
+
+## Development
+
+```sh
+npm ci
+npm run dev              # Vite dev server with the API as middleware
+npm run typecheck        # tsc --noEmit
+npm run build:local      # production build into dist/
+npm test                 # smoke test: starts the built server against a temporary database
+```
+
+`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, the path-prefix routing, the session guard and the SPA fallback.
+
+[GitHub Actions](.github/workflows/ci.yml) runs on every push and pull request to `main`: typecheck, build and smoke test on the Node.js version in [`.nvmrc`](.nvmrc), and a Docker build for `linux/amd64` and `linux/arm64` (not pushed). [Dependabot](.github/dependabot.yml) proposes weekly npm, Docker and GitHub Actions updates.
+
+Layout: `src/` is the React 19 + Tailwind CSS v4 app, `server/` the Node server (`server.mjs`), API (`api.mjs`), PIN auth (`auth.mjs`) and SQLite storage (`db.mjs`), `test/` the smoke test.
+
+## License
+
+No license has been chosen for this project yet. The bundled Geist fonts are under the SIL Open Font License ([public/fonts/OFL.txt](public/fonts/OFL.txt)).

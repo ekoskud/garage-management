@@ -26,10 +26,10 @@ Optional: double-click **`Create Desktop Shortcut.bat`** to get a "Garasi" icon 
 
 - **First start:** Garasi asks you to create a 6-digit PIN (no repeated digits like `111111` or sequences like `123456`).
 - **Every start after that:** enter your PIN to unlock. Closing the browser tab or restarting Garasi locks it again.
-- **Auto-lock:** after 15 minutes of inactivity by default. Change it under **PIN & security** in the sidebar.
+- **Auto-lock:** after 15 minutes of inactivity by default. Change it on the **Settings** page.
 - **Wrong PINs:** after 5 wrong attempts Garasi locks for 30 seconds, doubling each time (up to 15 minutes).
-- **PIN & security page:** change your PIN, set auto-lock, sign out other browsers, or lock immediately
-  (also the lock icon at the top of the sidebar).
+- **Settings page:** change your PIN, set auto-lock, sign out other browsers, or lock immediately
+  (also the lock button in the sidebar).
 - **Forgot your PIN?** Close the Garasi window, double-click **`Reset PIN.bat`** and type `YES`.
   Your vehicles and expenses are kept; the next start asks you to create a new PIN.
 
@@ -46,7 +46,7 @@ so keep your Windows account password-protected too.
 
 Backups:
 
-- **Backup .db** in the sidebar downloads a complete copy of the database.
+- **Backup .db** on the Settings page downloads a complete copy of the database.
   To restore one, close Garasi, replace `data\garage.db` with the backup file, and start again.
 - **Export PDF** downloads a printable report of every vehicle and expense.
 - To move Garasi to another PC, copy the whole folder (or just `data\garage.db`) across.
