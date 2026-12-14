@@ -598,7 +598,8 @@
     width: 14px;
     height: 14px;
   }
-  .btn.block {
+  /* Not "block": that name is a Tailwind display utility. */
+  .btn.full {
     width: 100%;
     min-height: 48px;
     font-size: 14.5px;
@@ -1499,94 +1500,25 @@
       display: none;
     }
   }
-  /* PIN pad */
-  .pin-dots {
+  /* PIN sign-in: one masked field, the same as Balance Sheet and Kartu Kredit */
+  .auth-form {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
     gap: 14px;
+  }
+  .auth-form .input.pin {
     height: 56px;
-    align-items: center;
-    border-radius: var(--ds-radius-sm);
-    background: var(--ds-surface-2);
-    border: 1px solid var(--ds-line-2);
+    font-size: 22px;
+    text-align: center;
+    letter-spacing: 0.6em;
+    padding: 0 12px 0 calc(12px + 0.6em);
+    font-variant-numeric: tabular-nums;
   }
-  .pin-dots span {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    border: 1.5px solid var(--ds-line-2);
-    transition: background 0.15s, border-color 0.15s;
+  .auth-form .input.pin::placeholder {
+    letter-spacing: 0.6em;
   }
-  .pin-dots span.on {
-    background: var(--ds-ink);
-    border-color: var(--ds-ink);
-  }
-  .pin-dots.err span {
-    background: var(--ds-bad);
-    border-color: var(--ds-bad);
-  }
-  .keypad {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .keypad button {
-    display: grid;
-    place-items: center;
-    height: 54px;
-    border-radius: var(--ds-radius-sm);
-    border: 1px solid var(--ds-line);
-    background: var(--ds-surface);
-    color: var(--ds-ink);
-    font-size: 20px;
-    font-weight: 500;
-    user-select: none;
-    transition: background 0.15s, border-color 0.15s, transform 0.1s;
-  }
-  .keypad button:hover:not(:disabled) {
-    background: var(--ds-surface-2);
-    border-color: var(--ds-line-2);
-  }
-  .keypad button:active:not(:disabled) {
-    transform: scale(0.97);
-    background: var(--ds-surface-3);
-  }
-  .keypad button:disabled {
-    opacity: 0.35;
-  }
-  .keypad button svg {
-    width: 20px;
-    height: 20px;
-  }
-  .keypad button.quiet {
-    border-color: transparent;
-    background: transparent;
-    color: var(--ds-muted);
-  }
-  .keypad button.go {
-    background: var(--ds-ink);
-    border-color: var(--ds-ink);
-    color: var(--on-primary);
-  }
-  .keypad button.go:hover:not(:disabled) {
-    background: var(--ds-ink);
-    filter: brightness(1.22);
-  }
-  .steps {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 18px;
-  }
-  .steps span {
-    width: 28px;
-    height: 4px;
-    border-radius: 999px;
-    background: var(--ds-line-2);
-  }
-  .steps span.on {
-    background: var(--accent);
+  .auth-form .btn.full {
+    margin-top: 6px;
   }
 }
 
