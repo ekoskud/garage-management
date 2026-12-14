@@ -1,14 +1,14 @@
 # Garasi production image: builds the app, then runs the Node server (no npm deps needed at runtime).
 # node:sqlite needs Node.js 22.13+.
 
-FROM node:22.14-alpine AS build
+FROM node:22.24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
 RUN npm run build:local
 
-FROM node:22.14-alpine
+FROM node:22.24-alpine
 ENV NODE_ENV=production \
     GARAGE_HOST=0.0.0.0 \
     GARAGE_PORT=4321 \
