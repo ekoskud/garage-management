@@ -8,9 +8,11 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
+    "typecheck": "tsc --noEmit",
     "build:local": "vite build --config vite.local.config.ts",
     "start": "node --no-warnings server/server.mjs --open",
-    "app": "npm run build:local && npm run start"
+    "app": "npm run build:local && npm run start",
+    "test": "node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "jspdf": "^4.2.1",
