@@ -8,10 +8,17 @@
     <meta name="theme-color" content="#F3F2EE" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0A0B0A" media="(prefers-color-scheme: dark)" />
     <title><!-- figma:title --></title>
-    <!-- Apply the saved Light/Dark choice and the suite language before first paint (no flash). -->
+    <!-- Apply the suite theme and language before first paint (no flash). "garasi-theme" is the pre-suite key, migrated once. -->
     <script>
       try {
-        var t = localStorage.getItem('garasi-theme')
+        var t = localStorage.getItem('suite-theme')
+        if (t === null) {
+          var old = localStorage.getItem('garasi-theme')
+          if (old !== null) {
+            t = old === 'light' || old === 'dark' ? old : 'system'
+            localStorage.setItem('suite-theme', t)
+          }
+        }
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t)
         if (localStorage.getItem('suite-lang') === 'id') document.documentElement.lang = 'id'
       } catch (e) {}

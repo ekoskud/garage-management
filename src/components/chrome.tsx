@@ -54,7 +54,7 @@ export function LangButton() {
 }
 
 /** Suite 2x2 grid icon (rounded squares, stroke 1.75). */
-function HubIcon() {
+export function HubIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
