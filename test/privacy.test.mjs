@@ -97,8 +97,8 @@ test('no amount is left in the HTML of any page while hidden', async () => {
     ['components/Sidebar.tsx', 'components/Overview.tsx', 'components/VehicleView.tsx', 'components/ExpenseTable.tsx', 'auth/context.ts'].map((f) => mod(`/src/${f}`)),
   )
   const vehicles = [
-    { id: 'a', name: 'Civic', plate: 'B 1 XY', year: 2020, type: 'car', powertrain: 'Gasoline' },
-    { id: 'b', name: 'Vario', plate: 'D 5 A', year: 2022, type: 'motorcycle', powertrain: 'EV' },
+    { id: 'a', name: 'Civic', plate: 'B 1 XY', year: 2020, type: 'car', powertrain: 'Gasoline', purchasePrice: 250_000_000 },
+    { id: 'b', name: 'Vario', plate: 'D 5 A', year: 2022, type: 'motorcycle', powertrain: 'EV', purchasePrice: null },
   ]
   const expenses = Array.from({ length: 12 }, (_, i) => ({
     id: `e${i}`,
@@ -126,6 +126,7 @@ test('no amount is left in the HTML of any page while hidden', async () => {
     const shown = html(page)
     assert.match(shown, amount, `${name} shows amounts`)
     assert.ok(!shown.includes(MASK), name)
+    if (name === 'VehicleView') assert.match(shown, /250,000,000/, 'the purchase price is shown')
     privacy.setHidden(true)
     const hidden = html(page)
     assert.doesNotMatch(hidden, amount, `${name} masks amounts`)

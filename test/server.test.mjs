@@ -8,6 +8,8 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
+import { getAll, openDatabase, updateVehicle } from '../server/db.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const HUB_URL = '/'
@@ -145,6 +147,51 @@ test('backup round trip keeps data, references and order', async () => {
   const { data } = await backup()
   assert.equal(data.expenses[0].id, newest)
   assert.equal(data.vehicles.at(-1).id, last)
+})
+
+test('purchase price is optional, editable, and may be missing from older backups', async () => {
+  const before = await backup()
+  const body = { name: 'Jazz', plate: 'B 2 C', year: 2018, type: 'car', powertrain: 'Gasoline' }
+  const { id } = (await call('/vehicles', 'POST', body)).body
+  const price = async () => (await backup()).data.vehicles.find((v) => v.id === id).purchasePrice
+  assert.equal(await price(), null)
+  await call(`/vehicles/${id}`, 'PUT', { ...body, purchasePrice: 185_000_000 })
+  assert.equal(await price(), 185_000_000)
+
+  const bad = await call(`/vehicles/${id}`, 'PUT', { ...body, purchasePrice: -1 })
+  assert.equal(bad.status, 400)
+  assert.equal(bad.body.error, 'Purchase price must be a number between 0 and 10000000000000')
+
+  const file = await backup()
+  assert.deepEqual((await call('/import', 'POST', file)).body, file.data, 'restored with the price')
+  for (const v of file.data.vehicles) delete v.purchasePrice
+  assert.equal((await call('/import', 'POST', file)).status, 200)
+  assert.equal(await price(), null)
+  await call('/import', 'POST', before)
+})
+
+test('a database from before the purchase price is upgraded in place', () => {
+  const file = join(dir, 'old.db')
+  const old = new DatabaseSync(file)
+  old.exec(`
+    CREATE TABLE vehicles (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, plate TEXT NOT NULL, year INTEGER NOT NULL,
+      type TEXT NOT NULL CHECK (type IN ('car','motorcycle')), powertrain TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    INSERT INTO vehicles (id, name, plate, year, type, powertrain) VALUES ('a', 'Civic', 'B 1 XY', 2020, 'car', 'Gasoline');
+    PRAGMA user_version = 1;
+  `)
+  old.close()
+  const vehicle = { id: 'a', name: 'Civic', plate: 'B 1 XY', year: 2020, type: 'car', powertrain: 'Gasoline' }
+  // Twice: the second start finds the column already there.
+  for (const purchasePrice of [null, 250_000_000]) {
+    const db = openDatabase(file)
+    if (purchasePrice) updateVehicle(db, 'a', { ...vehicle, purchasePrice })
+    assert.deepEqual(getAll(db).vehicles, [{ ...vehicle, purchasePrice }])
+    db.close()
+  }
 })
 
 test('a file that cannot be restored is rejected and changes nothing', async () => {

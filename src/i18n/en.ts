@@ -144,6 +144,7 @@ export const en = {
   'vehicle.lastService': 'Last service',
   'vehicle.atKm': 'at {km}',
   'vehicle.noService': 'no service logged',
+  'vehicle.boughtFor': 'Bought for {amount}',
   'vehicle.clearFilter': 'Clear filter',
 
   // Forms
@@ -153,6 +154,7 @@ export const en = {
   'form.year': 'Year',
   'form.type': 'Type',
   'form.powertrain': 'Powertrain',
+  'form.purchasePrice': 'Purchase price (IDR, optional)',
   'form.vehicle': 'Vehicle',
   'form.category': 'Category',
   'form.description': 'Description',
@@ -269,6 +271,7 @@ export const en = {
   'pdf.entries': 'Entries',
   'pdf.totalIdr': 'Total (IDR)',
   'pdf.allVehicles': 'All vehicles',
+  'pdf.purchasePrice': 'Purchase price (IDR): {amount}',
   'pdf.noTx': 'No transactions',
   'pdf.date': 'Date',
   'pdf.category': 'Category',

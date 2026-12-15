@@ -134,6 +134,7 @@ export const id: Messages = {
   'vehicle.lastService': 'Servis terakhir',
   'vehicle.atKm': 'di {km}',
   'vehicle.noService': 'belum ada servis',
+  'vehicle.boughtFor': 'Harga beli {amount}',
   'vehicle.clearFilter': 'Hapus filter',
 
   'form.name': 'Nama',
@@ -142,6 +143,7 @@ export const id: Messages = {
   'form.year': 'Tahun',
   'form.type': 'Jenis',
   'form.powertrain': 'Penggerak',
+  'form.purchasePrice': 'Harga beli (IDR, opsional)',
   'form.vehicle': 'Kendaraan',
   'form.category': 'Kategori',
   'form.description': 'Keterangan',
@@ -254,6 +256,7 @@ export const id: Messages = {
   'pdf.entries': 'Entri',
   'pdf.totalIdr': 'Total (IDR)',
   'pdf.allVehicles': 'Semua kendaraan',
+  'pdf.purchasePrice': 'Harga beli (IDR): {amount}',
   'pdf.noTx': 'Belum ada transaksi',
   'pdf.date': 'Tanggal',
   'pdf.category': 'Kategori',

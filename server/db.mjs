@@ -36,6 +36,7 @@ export function openDatabase(file = DEFAULT_DB_PATH) {
       year        INTEGER NOT NULL,
       type        TEXT NOT NULL CHECK (type IN ('car','motorcycle')),
       powertrain  TEXT NOT NULL,
+      purchase_price INTEGER CHECK (purchase_price >= 0),
       sort_order  INTEGER NOT NULL DEFAULT 0,
       created_at  TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
@@ -58,6 +59,10 @@ export function openDatabase(file = DEFAULT_DB_PATH) {
       value TEXT NOT NULL
     );
   `)
+  // Databases created before the purchase price existed. NULL means "not entered".
+  if (!db.prepare('PRAGMA table_info(vehicles)').all().some((c) => c.name === 'purchase_price')) {
+    db.exec('ALTER TABLE vehicles ADD COLUMN purchase_price INTEGER CHECK (purchase_price >= 0)')
+  }
   // First run only: import the records from the old app's PDF export (server/seed.json).
   const { user_version: version } = db.prepare('PRAGMA user_version').get()
   if (version === 0) {
@@ -80,7 +85,9 @@ function tx(db, fn) {
 }
 
 export function getAll(db) {
-  const vehicles = db.prepare('SELECT id, name, plate, year, type, powertrain FROM vehicles ORDER BY sort_order, created_at').all()
+  const vehicles = db
+    .prepare('SELECT id, name, plate, year, type, powertrain, purchase_price AS purchasePrice FROM vehicles ORDER BY sort_order, created_at')
+    .all()
   const expenses = db
     .prepare(
       `SELECT id, vehicle_id AS vehicleId, date, category, description, odometer, amount
@@ -124,6 +131,8 @@ function cleanVehicle(b) {
     year: int(b.year, 'Year', { min: 1900, max: 2100 }),
     type,
     powertrain,
+    // Optional; also missing from backups made before this field existed.
+    purchasePrice: b.purchasePrice == null || b.purchasePrice === '' ? null : int(b.purchasePrice, 'Purchase price', { max: 1e13 }),
   }
 }
 
@@ -146,8 +155,8 @@ export function createVehicle(db, body) {
   const v = cleanVehicle(body)
   const id = randomUUID()
   const { n } = db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS n FROM vehicles').get()
-  db.prepare('INSERT INTO vehicles (id, name, plate, year, type, powertrain, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
-    id, v.name, v.plate, v.year, v.type, v.powertrain, n,
+  db.prepare('INSERT INTO vehicles (id, name, plate, year, type, powertrain, purchase_price, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+    id, v.name, v.plate, v.year, v.type, v.powertrain, v.purchasePrice, n,
   )
   return id
 }
@@ -155,8 +164,8 @@ export function createVehicle(db, body) {
 export function updateVehicle(db, id, body) {
   const v = cleanVehicle(body)
   const r = db
-    .prepare(`UPDATE vehicles SET name = ?, plate = ?, year = ?, type = ?, powertrain = ?, updated_at = datetime('now') WHERE id = ?`)
-    .run(v.name, v.plate, v.year, v.type, v.powertrain, id)
+    .prepare(`UPDATE vehicles SET name = ?, plate = ?, year = ?, type = ?, powertrain = ?, purchase_price = ?, updated_at = datetime('now') WHERE id = ?`)
+    .run(v.name, v.plate, v.year, v.type, v.powertrain, v.purchasePrice, id)
   if (!r.changes) throw new HttpError(404, 'Vehicle not found')
   return id
 }
@@ -245,8 +254,8 @@ function replaceAll(db, data) {
   })
   tx(db, () => {
     db.exec('DELETE FROM expenses; DELETE FROM vehicles;')
-    const iv = db.prepare('INSERT INTO vehicles (id, name, plate, year, type, powertrain, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    vehicles.forEach((v, i) => iv.run(v.id, v.name, v.plate, v.year, v.type, v.powertrain, i))
+    const iv = db.prepare('INSERT INTO vehicles (id, name, plate, year, type, powertrain, purchase_price, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    vehicles.forEach((v, i) => iv.run(v.id, v.name, v.plate, v.year, v.type, v.powertrain, v.purchasePrice, i))
     const ie = db.prepare('INSERT INTO expenses (id, vehicle_id, date, category, description, odometer, amount) VALUES (?, ?, ?, ?, ?, ?, ?)')
     // Last one first: getAll shows the newest row first among expenses on the same date.
     for (const e of expenses.reverse()) ie.run(e.id, e.vehicleId, e.date, e.category, e.description, e.odometer, e.amount)

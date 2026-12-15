@@ -71,6 +71,11 @@ export function exportGaragePdf(data: GarageData) {
     }
     doc.setFont('helvetica', 'bold').setFontSize(13).setTextColor(...INK)
     doc.text(`${g.v.name} (${g.v.plate}, ${g.v.year})`, margin, y)
+    if (g.v.purchasePrice != null) {
+      y += 15
+      doc.setFont('helvetica', 'normal').setFontSize(9).setTextColor(...MUTED)
+      doc.text(t('pdf.purchasePrice', { amount: money(g.v.purchasePrice) }), margin, y)
+    }
 
     const body: RowInput[] = g.rows.length
       ? g.rows.map((e) => [e.date, cat(e.category), e.description, num.format(e.odometer), money(e.amount)])

@@ -10,6 +10,8 @@ export interface Vehicle {
   year: number
   type: VehicleType
   powertrain: Powertrain
+  /** What the vehicle was bought for; null if not entered. Not part of the expense totals. */
+  purchasePrice: number | null
 }
 
 export interface Expense {

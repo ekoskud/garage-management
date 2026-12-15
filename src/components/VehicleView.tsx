@@ -41,6 +41,7 @@ export function VehicleView({
         sub={
           <>
             {vehicleType(vehicle.type)} · {vehicle.year} · {powertrain(vehicle.powertrain)}
+            {vehicle.purchasePrice != null && <> · {t('vehicle.boughtFor', { amount: formatIDR(vehicle.purchasePrice) })}</>}
           </>
         }
         title={

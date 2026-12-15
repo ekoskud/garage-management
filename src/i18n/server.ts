@@ -12,6 +12,7 @@ const FIELDS_ID: Record<string, string> = {
   Year: 'Tahun',
   Type: 'Jenis',
   Powertrain: 'Penggerak',
+  'Purchase price': 'Harga beli',
   Date: 'Tanggal',
   Vehicle: 'Kendaraan',
   Category: 'Kategori',

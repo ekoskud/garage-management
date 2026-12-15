@@ -6,7 +6,7 @@ Personal garage expense tracker: a React app plus a small Node.js server that st
 
 ## Features
 
-- Vehicles (cars and motorcycles, with plate, year and powertrain) and their expenses (service, fuel, charging, tax, accessories and more, with odometer)
+- Vehicles (cars and motorcycles, with plate, year, powertrain and an optional purchase price) and their expenses (service, fuel, charging, tax, accessories and more, with odometer)
 - Overview with totals, a monthly chart and spending per vehicle; a transactions page across all vehicles
 - Search, filters by vehicle, category and year, sorting, pagination and CSV export
 - PDF report of every vehicle and expense, and a one-click download of the whole database
@@ -77,7 +77,7 @@ The interface is available in English (default) and Indonesian. The **EN / ID** 
 
 ## Hide amounts
 
-The **eye** button in the sidebar (top bar on phones), or the switch in Settings → Appearance, replaces every amount on screen with `••••••`. Percentages, counts, dates and odometer readings stay visible, and so does the amount field while you edit an expense. The PDF report, the CSV export and backups always contain the real amounts. The choice is stored in the browser under the `suite-hide` key, shared by every NyuciYuk Suite app on the same origin and synced across open tabs.
+The **eye** button in the sidebar (top bar on phones), or the switch in Settings → Appearance, replaces every amount on screen with `••••••`. Percentages, counts, dates and odometer readings stay visible, and so does the amount field while you edit an expense or a vehicle. The PDF report, the CSV export and backups always contain the real amounts. The choice is stored in the browser under the `suite-hide` key, shared by every NyuciYuk Suite app on the same origin and synced across open tabs.
 
 In code, components format money with `useMoney()` from `src/privacy.ts`; the plain formatters in `src/data.ts` never mask.
 

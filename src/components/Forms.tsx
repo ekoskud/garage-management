@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type ComponentProps, type FormEvent } from 'react'
 import { CATEGORIES, type Expense, type Powertrain, type Vehicle, type VehicleType } from '../data'
 import { Field, catStyle } from './ui'
 import { InlineConfirm } from './confirm'
@@ -29,6 +29,26 @@ function FormError({ error }: { error: string | null }) {
     </p>
 }
 
+/** Rupiah field: `value` is plain digits ('' when empty), shown with thousands separators. */
+function MoneyInput({
+  value,
+  onChange,
+  ...props
+}: { value: string; onChange: (digits: string) => void } & Omit<ComponentProps<'input'>, 'value' | 'onChange'>) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg font-medium text-muted">Rp</span>
+      <input
+        {...props}
+        className="input amount pl-13"
+        inputMode="numeric"
+        value={value ? Number(value).toLocaleString('en-US') : ''}
+        onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, ''))}
+      />
+    </div>
+  )
+}
+
 export function VehicleForm({
   initial,
   onSubmit,
@@ -43,13 +63,24 @@ export function VehicleForm({
   const [year, setYear] = useState(String(initial?.year ?? new Date().getFullYear()))
   const [type, setType] = useState<VehicleType>(initial?.type ?? 'car')
   const [powertrain, setPowertrain] = useState<Powertrain>(initial?.powertrain ?? 'Gasoline')
+  const [purchasePrice, setPurchasePrice] = useState(String(initial?.purchasePrice ?? ''))
   const { busy, error, run } = useSubmit()
   const { t, vehicleType, powertrain: powertrainLabel } = useT()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim() || !plate.trim()) return
-    run(() => onSubmit({ id: initial?.id, name: name.trim(), plate: plate.trim().toUpperCase(), year: Number(year) || 0, type, powertrain }))
+    run(() =>
+      onSubmit({
+        id: initial?.id,
+        name: name.trim(),
+        plate: plate.trim().toUpperCase(),
+        year: Number(year) || 0,
+        type,
+        powertrain,
+        purchasePrice: purchasePrice ? Number(purchasePrice) : null,
+      }),
+    )
   }
 
   return (
@@ -81,6 +112,9 @@ export function VehicleForm({
             </option>
           ))}
         </select>
+      </Field>
+      <Field label={t('form.purchasePrice')} className="col-span-2">
+        <MoneyInput value={purchasePrice} onChange={setPurchasePrice} />
       </Field>
       <FormError error={error} />
       <div className="form-actions col-span-2">
@@ -172,18 +206,7 @@ export function ExpenseForm({
         <input className="input" type="number" min={0} value={odometer} onChange={(e) => setOdometer(e.target.value)} />
       </Field>
       <Field label={t('form.amount')} className="col-span-2">
-        <div className="relative">
-          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg font-medium text-muted">Rp</span>
-          <input
-            className="input amount pl-13"
-            inputMode="numeric"
-            value={amount ? Number(amount.replace(/[^\d]/g, '')).toLocaleString('en-US') : ''}
-            onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ''))}
-            placeholder="0"
-            required
-            autoFocus={!initial}
-          />
-        </div>
+        <MoneyInput value={amount} onChange={setAmount} placeholder="0" required autoFocus={!initial} />
       </Field>
       <FormError error={error} />
       {onDelete && confirmingDelete && (
