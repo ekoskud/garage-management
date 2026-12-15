@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Check, Eye, EyeOff, FileText, HardDriveDownload, Loader2, Lock, LogOut } from 'lucide-react'
-import { api, pinProblem, PIN_LENGTH } from '../api'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { Check, Eye, EyeOff, FileText, HardDriveDownload, Loader2, Lock, LogOut, Upload } from 'lucide-react'
+import { api, pinProblem, readBackup, PIN_LENGTH, type BackupFile } from '../api'
 import { useAuth } from '../auth/context'
 import { formatDate, type GarageData } from '../data'
 import { useDataActions } from './Sidebar'
@@ -9,7 +9,7 @@ import { useT, type Key, type Lang } from '../i18n'
 import { THEMES, setTheme, useTheme, type Theme } from '../theme'
 import { useHubUrl } from '../hub'
 import { HubIcon } from './chrome'
-import { Segmented, SettingsRow, SettingsSection, SettingsStack } from './settings'
+import { Segmented, SettingsConfirm, SettingsRow, SettingsSection, SettingsStack } from './settings'
 
 const LANGS: { value: Lang; label: string; lang?: string }[] = [
   { value: 'en', label: 'English' },
@@ -67,7 +67,115 @@ function PinInput({
   )
 }
 
-export function SecurityView({ data, notify }: { data: GarageData; notify: (text: string, error?: boolean) => void }) {
+/** "Data & backup" row: download everything as JSON, or replace everything from such a file after confirming. */
+function BackupRow({
+  data,
+  notify,
+  onRestore,
+  backup,
+  backingUp,
+}: {
+  data: GarageData
+  notify: (text: string, error?: boolean) => void
+  onRestore: (file: BackupFile) => Promise<void>
+  backup: () => void
+  backingUp: boolean
+}) {
+  const { t, rich } = useT()
+  const [pending, setPending] = useState<{ key: number; name: string; file: BackupFile } | null>(null)
+  const [restoring, setRestoring] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const restoreBtn = useRef<HTMLButtonElement>(null)
+  const busy = backingUp || restoring
+
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = '' // so picking the same file again fires another change event
+    if (!f) return
+    try {
+      setPending({ key: Date.now(), name: f.name, file: await readBackup(f) })
+    } catch (err) {
+      notify((err as Error).message, true)
+    }
+  }
+
+  const restore = async () => {
+    if (!pending) return
+    setRestoring(true)
+    let focusId = 'restore-btn'
+    try {
+      await onRestore(pending.file)
+      setPending(null)
+      notify(t('settings.restored'))
+    } catch (err) {
+      // Keep the strip so the user can retry or cancel.
+      focusId = 'import-confirm'
+      notify((err as Error).message, true)
+    } finally {
+      setRestoring(false)
+      // The buttons were disabled, which drops focus; wait until they are enabled again.
+      requestAnimationFrame(() => document.getElementById(focusId)?.focus())
+    }
+  }
+
+  const count = (d: GarageData) => (
+    <strong>
+      {t('settings.backupCount', {
+        vehicles: t('count.vehicles', { count: d.vehicles.length }),
+        entries: t('count.entries', { count: d.expenses.length }),
+      })}
+    </strong>
+  )
+  const exported = pending?.file.exported
+  const saved = typeof exported === 'string' && !Number.isNaN(Date.parse(exported)) ? new Date(exported).toISOString().slice(0, 10) : null
+
+  return (
+    <SettingsRow
+      label={t('settings.fullBackup')}
+      desc={t('settings.fullBackupDesc')}
+      layout="block"
+      control={
+        <div className="set-actions">
+          <button type="button" id="backup-download" className="btn ghost" onClick={backup} disabled={busy}>
+            {backingUp ? <Loader2 className="animate-spin" /> : <HardDriveDownload />} {t('settings.backupBtn')}
+          </button>
+          <button type="button" id="restore-btn" ref={restoreBtn} className="btn ghost" onClick={() => input.current?.click()} disabled={busy}>
+            {restoring ? <Loader2 className="animate-spin" /> : <Upload />} {t('settings.restoreBtn')}
+          </button>
+          <input ref={input} id="restore-file" type="file" accept="application/json,.json" hidden onChange={pick} />
+        </div>
+      }
+    >
+      {pending && (
+        <SettingsConfirm
+          key={pending.key} // a newly picked file moves focus to the confirm button again
+          message={rich('settings.restoreConfirm', {
+            cur: count(data),
+            inc: count(pending.file.data),
+            file: pending.name,
+            saved: saved ? t('settings.restoreSaved', { date: formatDate(saved) }) : '',
+          })}
+          confirmLabel={t('settings.replaceAll')}
+          confirmId="import-confirm"
+          onConfirm={restore}
+          onCancel={() => setPending(null)}
+          busy={busy}
+          trigger={restoreBtn}
+        />
+      )}
+    </SettingsRow>
+  )
+}
+
+export function SecurityView({
+  data,
+  notify,
+  onRestore,
+}: {
+  data: GarageData
+  notify: (text: string, error?: boolean) => void
+  onRestore: (file: BackupFile) => Promise<void>
+}) {
   const { backup, backingUp, exportPdf, exporting } = useDataActions(notify)
   const { lock, autoLockMinutes, setAutoLockMinutes } = useAuth()
   const theme = useTheme()
@@ -266,23 +374,8 @@ export function SecurityView({ data, notify }: { data: GarageData; notify: (text
           />
         </SettingsSection>
 
-        <SettingsSection
-          id="data"
-          title={t('settings.data')}
-          desc={t('settings.savedTo', {
-            vehicles: t('count.vehicles', { count: data.vehicles.length }),
-            entries: t('count.entries', { count: data.expenses.length }),
-          })}
-        >
-          <SettingsRow
-            label={t('settings.dbBackup')}
-            desc={t('settings.dbBackupDesc')}
-            control={
-              <button type="button" className="btn ghost" onClick={backup} disabled={backingUp} title={t('settings.backupTitle')}>
-                {backingUp ? <Loader2 className="animate-spin" /> : <HardDriveDownload />} {t('settings.backupBtn')}
-              </button>
-            }
-          />
+        <SettingsSection id="data" title={t('settings.data')} desc={t('settings.dataDesc')}>
+          <BackupRow data={data} notify={notify} onRestore={onRestore} backup={backup} backingUp={backingUp} />
           <SettingsRow
             label={t('settings.pdfReport')}
             desc={t('settings.pdfReportDesc')}

@@ -15,6 +15,7 @@ export function InlineConfirm({
   onCancel,
   busy,
   className = 'inline-confirm',
+  confirmId,
   trigger,
 }: {
   message: ReactNode
@@ -24,6 +25,8 @@ export function InlineConfirm({
   busy?: boolean
   /** Base class: "set-confirm" inside Settings (shared suite CSS), "inline-confirm" elsewhere. Extra classes may follow. */
   className?: string
+  /** Element id of the confirm button. */
+  confirmId?: string
   /** The button that opened the strip; gets focus back on cancel. Defaults to whatever had focus when it opened. */
   trigger?: RefObject<HTMLElement | null>
 }) {
@@ -47,7 +50,7 @@ export function InlineConfirm({
     if (e.key === 'Escape') {
       // Keep an enclosing modal open: Escape only dismisses the strip.
       e.stopPropagation()
-      cancel()
+      if (!busy) cancel()
     }
   }
 
@@ -56,10 +59,10 @@ export function InlineConfirm({
       <TriangleAlert aria-hidden="true" />
       <p id={msgId}>{message}</p>
       <div className={`${base}-actions`}>
-        <button ref={confirmBtn} type="button" className="btn danger sm" onClick={onConfirm} disabled={busy}>
+        <button ref={confirmBtn} id={confirmId} type="button" className="btn danger sm" onClick={onConfirm} disabled={busy}>
           {confirmLabel}
         </button>
-        <button type="button" className="btn ghost sm" onClick={cancel}>
+        <button type="button" className="btn ghost sm" onClick={cancel} disabled={busy}>
           {t('common.cancel')}
         </button>
       </div>

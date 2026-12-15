@@ -1,7 +1,5 @@
 // HTTP handler for /api/*. Works both as a Vite dev middleware and inside the
 // standalone server (server.mjs), so the preview and the Windows app run the same code.
-import { join } from 'node:path'
-import { tmpdir } from 'node:os'
 import * as store from './db.mjs'
 import { createAuth } from './auth.mjs'
 
@@ -65,14 +63,16 @@ export function createApiHandler(dbPath) {
         if (method === 'PUT' && id) return done({ id: store.updateExpense(d, id, await readBody(req)) }), true
         if (method === 'DELETE' && id) return store.deleteExpense(d, id), done(), true
       }
-      if (resource === 'backup' && method === 'GET') {
-        const bytes = store.backupBytes(d, join(tmpdir(), `garasi-backup-${process.pid}-${Date.now()}.db`))
+      if (resource === 'export' && id === 'backup.json' && method === 'GET') {
+        const backup = store.exportBackup(d)
         res.statusCode = 200
-        res.setHeader('Content-Type', 'application/vnd.sqlite3')
-        res.setHeader('Content-Disposition', `attachment; filename="garage-${new Date().toISOString().slice(0, 10)}.db"`)
-        res.end(bytes)
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store')
+        res.setHeader('Content-Disposition', `attachment; filename="${backup.app}-backup-${backup.exported.slice(0, 10)}.json"`)
+        res.end(JSON.stringify(backup, null, 2))
         return true
       }
+      if (resource === 'import' && !id && method === 'POST') return store.importBackup(d, await readBody(req)), done(), true
       json(res, 404, { error: 'Not found' })
     } catch (e) {
       const status = e instanceof store.HttpError ? e.status : 500

@@ -2,6 +2,7 @@
 // reports when the server says the session is locked or expired.
 // BASE_URL is "./" in the local build, giving "./api": resolved against the page URL, so it
 // follows whatever path prefix the app is served under (e.g. /garasi/api behind a proxy).
+import type { GarageData } from './data'
 import { srv, t, type Key } from './i18n'
 
 const API = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api`
@@ -56,20 +57,45 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   return json as T
 }
 
-/** Downloads the database backup (needs the session header, so it can't be a plain link). */
+/** Downloads the JSON backup (needs the session header, so it can't be a plain link). */
 export async function downloadBackup() {
-  const res = await send('/backup', 'GET')
+  const res = await send('/export/backup.json', 'GET')
   if (!res.ok) {
     const json = await res.json().catch(() => ({}))
     throw new ApiError(json.error ? srv(json.error) : t('err.backupFailed'), res.status)
   }
   const blob = await res.blob()
-  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'garage.db'
+  const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'garage-management-backup.json'
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+
+export interface BackupFile {
+  app: string
+  exported?: unknown
+  data: GarageData
+}
+
+// Same limit as the server.
+const MAX_BACKUP_BYTES = 20 * 1024 * 1024
+
+/** Reads a backup picked by the user. Only checks that it is one of ours; the server validates every record. */
+export async function readBackup(file: File): Promise<BackupFile> {
+  if (file.size > MAX_BACKUP_BYTES) throw new Error(t('err.backupTooLarge'))
+  const text = await file.text()
+  let json: BackupFile | null
+  try {
+    json = JSON.parse(text)
+  } catch {
+    throw new Error(t('err.backupNotJson'))
+  }
+  if (json?.app !== 'garage-management' || !Array.isArray(json.data?.vehicles) || !Array.isArray(json.data.expenses)) {
+    throw new Error(t('err.notBackup'))
+  }
+  return json
 }
 
 export const PIN_LENGTH = 6

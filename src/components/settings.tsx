@@ -1,6 +1,6 @@
 // Ledger Suite Settings building blocks. Class names match the vanilla apps' markup, so the shared
 // `.settings`-scoped CSS in index.css renders them the same way in every app.
-import type { ReactNode } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { InlineConfirm } from './confirm'
 
 export function SettingsStack({ children }: { children: ReactNode }) {
@@ -82,6 +82,8 @@ export function SettingsConfirm(props: {
   onConfirm: () => void
   onCancel: () => void
   busy?: boolean
+  confirmId?: string
+  trigger?: RefObject<HTMLElement | null>
 }) {
   return <InlineConfirm {...props} className="set-confirm" />
 }

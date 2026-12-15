@@ -76,19 +76,21 @@ The interface is available in English (default) and Indonesian. The **EN / ID** 
 
 ## Backup and restore
 
-- **Backup:** Settings → **Backup .db** downloads a complete, consistent copy of the database (`garage-YYYY-MM-DD.db`). **Export PDF** downloads a printable report.
-- **Restore:** stop Garasi, replace `data/garage.db` with the backup file (remove any `garage.db-wal` / `garage.db-shm` next to it), and start again. With Docker:
+- **Backup:** Settings → **Download backup** saves every vehicle and expense to one JSON file (`garage-management-backup-YYYY-MM-DD.json`). It does not contain your PIN.
+- **Restore:** Settings → **Restore from backup**, pick the file and confirm. It replaces all vehicles and expenses, on this or another Garasi server; your PIN and settings stay as they are. The whole file is checked first, so a damaged file changes nothing.
+- **Reports:** **Export PDF** in Settings and the CSV export on the transactions table are for reading only and cannot be restored.
+- **Database file (server side):** to restore a `.db` copy, including one downloaded from an older version, stop Garasi, replace `data/garage.db` with it (remove any `garage.db-wal` / `garage.db-shm` next to it), and start again. This also brings back the PIN stored in that copy. With Docker:
 
   ```sh
   docker stop garasi
   docker run --rm -v garasi-data:/data -v "$PWD":/backup alpine \
-    sh -c 'rm -f /data/garage.db-wal /data/garage.db-shm && cp /backup/garage-YYYY-MM-DD.db /data/garage.db && chown 1000:1000 /data/garage.db'
+    sh -c 'rm -f /data/garage.db-wal /data/garage.db-shm && cp /backup/garage.db /data/garage.db && chown 1000:1000 /data/garage.db'
   docker start garasi
   ```
 
 - **Forgot your PIN?** Stop Garasi and run `node server/reset-pin.mjs` (or `Reset PIN.bat`); vehicles and expenses are kept and the next start asks for a new PIN. With Docker: `docker stop garasi && docker run --rm -it -v garasi-data:/data garasi node server/reset-pin.mjs && docker start garasi`.
 
-The `.db` file can be opened with any SQLite tool (tables `vehicles` and `expenses`).
+The database file can be opened with any SQLite tool (tables `vehicles` and `expenses`).
 
 ## Development
 
@@ -100,7 +102,7 @@ npm run build:local      # production build into dist/
 npm test                 # smoke test: starts the built server against a temporary database
 ```
 
-`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, the path-prefix routing, the session guard and the SPA fallback.
+`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, the path-prefix routing, the session guard, backup and restore, and the SPA fallback.
 
 [GitHub Actions](.github/workflows/ci.yml) runs on every push and pull request to `main`: typecheck, build and smoke test on the Node.js version in [`.nvmrc`](.nvmrc), and a Docker build for `linux/amd64` and `linux/arm64` (not pushed). [Dependabot](.github/dependabot.yml) proposes weekly npm, Docker and GitHub Actions updates.
 

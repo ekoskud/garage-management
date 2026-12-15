@@ -1,7 +1,7 @@
 // SQLite storage for Garasi, using Node's built-in `node:sqlite` (Node 22.13+), so
 // there are no native modules to compile on Windows.
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -13,6 +13,8 @@ const SEED = JSON.parse(readFileSync(join(here, 'seed.json'), 'utf8'))
 
 const VEHICLE_TYPES = ['car', 'motorcycle']
 const POWERTRAINS = ['EV', 'Diesel', 'Gasoline', 'Hybrid']
+const APP_ID = 'garage-management'
+const BACKUP_VERSION = 1
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -82,7 +84,7 @@ export function getAll(db) {
   const expenses = db
     .prepare(
       `SELECT id, vehicle_id AS vehicleId, date, category, description, odometer, amount
-       FROM expenses ORDER BY date DESC, created_at DESC`,
+       FROM expenses ORDER BY date DESC, created_at DESC, rowid DESC`,
     )
     .all()
   return { vehicles: vehicles.map((v) => ({ ...v })), expenses: expenses.map((e) => ({ ...e })) }
@@ -91,15 +93,24 @@ export function getAll(db) {
 // ---------- validation ----------
 
 const str = (v, field, { required = true, max = 200 } = {}) => {
+  if (v !== null && typeof v === 'object') throw new HttpError(400, `${field} must be text`)
   const s = typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim()
   if (required && !s) throw new HttpError(400, `${field} is required`)
   if (s.length > max) throw new HttpError(400, `${field} is too long`)
   return s
 }
 const int = (v, field, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) => {
-  const n = Number(v)
+  // Number() would turn null, '', true and [] into 0 or 1.
+  const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN
   if (!Number.isFinite(n) || n < min || n > max) throw new HttpError(400, `${field} must be a number between ${min} and ${max}`)
   return Math.round(n)
+}
+
+/** YYYY-MM-DD that exists in the calendar (Date.parse alone rolls 2026-02-30 over to March). */
+function isRealDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
+  const d = new Date(`${s}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
 }
 
 function cleanVehicle(b) {
@@ -118,7 +129,7 @@ function cleanVehicle(b) {
 
 function cleanExpense(b) {
   const date = str(b.date, 'Date', { max: 10 })
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new HttpError(400, 'Date must be YYYY-MM-DD')
+  if (!isRealDate(date)) throw new HttpError(400, 'Date must be YYYY-MM-DD')
   return {
     vehicleId: str(b.vehicleId, 'Vehicle'),
     date,
@@ -187,32 +198,57 @@ export function deleteExpense(db, id) {
   if (!r.changes) throw new HttpError(404, 'Expense not found')
 }
 
-/** Replace every row with `data` ({ vehicles, expenses }) in one transaction. */
-export function replaceAll(db, data) {
-  if (!data || !Array.isArray(data.vehicles) || !Array.isArray(data.expenses)) {
-    throw new HttpError(400, 'Expected { vehicles: [], expenses: [] }')
+// ---------- backup and restore ----------
+
+/** Everything the user entered, as one JSON document. Never includes the settings table (PIN hash, lockout). */
+export function exportBackup(db) {
+  return { app: APP_ID, version: BACKUP_VERSION, exported: new Date().toISOString(), data: getAll(db) }
+}
+
+export function importBackup(db, file) {
+  const data = file?.data
+  if (file?.app !== APP_ID || file.version !== BACKUP_VERSION || !Array.isArray(data?.vehicles) || !Array.isArray(data.expenses)) {
+    throw new HttpError(400, 'This file is not a Garasi backup.')
   }
-  const vehicles = data.vehicles.map((v) => ({ id: str(v.id, 'Vehicle id'), ...cleanVehicle(v) }))
+  replaceAll(db, data)
+}
+
+/** Validates each record with `clean`, saying which one failed, and rejects repeated ids. */
+function cleanRecords(records, kind, clean) {
+  const seen = new Set()
+  return records.map((r, i) => {
+    const where = `${kind} ${i + 1} in the backup`
+    if (!r || typeof r !== 'object' || Array.isArray(r)) throw new HttpError(400, `${where} is not valid.`)
+    try {
+      const c = clean(r)
+      if (seen.has(c.id)) throw new HttpError(400, 'Id is used more than once')
+      seen.add(c.id)
+      return c
+    } catch (e) {
+      if (e instanceof HttpError) e.message = `${where}: ${e.message}`
+      throw e
+    }
+  })
+}
+
+/**
+ * Replace every vehicle and expense with `data` ({ vehicles, expenses }) in one transaction.
+ * Everything is validated first. List order is display order, as returned by getAll.
+ */
+function replaceAll(db, data) {
+  const vehicles = cleanRecords(data.vehicles, 'Vehicle', (v) => ({ id: str(v.id, 'Id'), ...cleanVehicle(v) }))
   const ids = new Set(vehicles.map((v) => v.id))
-  const expenses = data.expenses.map((e) => {
+  const expenses = cleanRecords(data.expenses, 'Expense', (e) => {
     const c = cleanExpense(e)
-    if (!ids.has(c.vehicleId)) throw new HttpError(400, `Expense references unknown vehicle "${c.vehicleId}"`)
-    return { id: e.id ? String(e.id) : randomUUID(), ...c }
+    if (!ids.has(c.vehicleId)) throw new HttpError(400, 'Vehicle does not exist')
+    return { id: str(e.id, 'Id', { required: false }) || randomUUID(), ...c }
   })
   tx(db, () => {
     db.exec('DELETE FROM expenses; DELETE FROM vehicles;')
     const iv = db.prepare('INSERT INTO vehicles (id, name, plate, year, type, powertrain, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)')
     vehicles.forEach((v, i) => iv.run(v.id, v.name, v.plate, v.year, v.type, v.powertrain, i))
     const ie = db.prepare('INSERT INTO expenses (id, vehicle_id, date, category, description, odometer, amount) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    for (const e of expenses) ie.run(e.id, e.vehicleId, e.date, e.category, e.description, e.odometer, e.amount)
+    // Last one first: getAll shows the newest row first among expenses on the same date.
+    for (const e of expenses.reverse()) ie.run(e.id, e.vehicleId, e.date, e.category, e.description, e.odometer, e.amount)
   })
-}
-
-/** Write a consistent copy of the live database to `file` and return its bytes. */
-export function backupBytes(db, file) {
-  if (existsSync(file)) rmSync(file)
-  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`)
-  const bytes = readFileSync(file)
-  rmSync(file)
-  return bytes
 }

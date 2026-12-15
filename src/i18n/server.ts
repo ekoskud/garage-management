@@ -18,7 +18,10 @@ const FIELDS_ID: Record<string, string> = {
   Description: 'Keterangan',
   Odometer: 'Odometer',
   Amount: 'Jumlah',
+  Id: 'ID',
 }
+
+const RECORDS_ID: Record<string, string> = { Vehicle: 'Kendaraan', Expense: 'Pengeluaran' }
 
 const field = (f: string) => {
   const s = FIELDS_ID[f] ?? f
@@ -38,8 +41,11 @@ const RULES_ID: Rule[] = [
   ['Vehicle not found', 'Kendaraan tidak ditemukan'],
   ['Vehicle does not exist', 'Kendaraan tidak ada'],
   ['Expense not found', 'Pengeluaran tidak ditemukan'],
-  ['Expected { vehicles: [], expenses: [] }', 'Format data tidak valid'],
-  [/^Expense references unknown vehicle "(.*)"$/, (m) => `Pengeluaran merujuk ke kendaraan yang tidak dikenal "${m[1]}"`],
+  ['This file is not a Garasi backup.', 'File ini bukan cadangan Garasi.'],
+  [/^(Vehicle|Expense) (\d+) in the backup is not valid\.$/, (m) => `${RECORDS_ID[m[1]]} ke-${m[2]} di cadangan tidak valid.`],
+  [/^(Vehicle|Expense) (\d+) in the backup: (.+)$/s, (m) => `${RECORDS_ID[m[1]]} ke-${m[2]} di cadangan: ${serverMessage(m[3], 'id')}`],
+  ['Id is used more than once', 'ID dipakai lebih dari sekali'],
+  [/^(.+) must be text$/, (m) => `${field(m[1])} harus berupa teks`],
   [/^(.+) is required$/, (m) => `${field(m[1])} wajib diisi`],
   [/^(.+) is too long$/, (m) => `${field(m[1])} terlalu panjang`],
   [/^(.+) must be a number between (\d+) and (\d+)$/, (m) => `${field(m[1])} harus berupa angka antara ${m[2]} dan ${m[3]}`],

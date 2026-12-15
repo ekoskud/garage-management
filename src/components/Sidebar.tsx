@@ -12,7 +12,7 @@ export const TRANSACTIONS = '__transactions'
 export const SECURITY = '__security'
 export const VEHICLES = '__vehicles'
 
-/** Backup download and PDF export, with busy flags (used by the Settings page). */
+/** JSON backup download and PDF export, with busy flags (used by the Settings page). */
 export function useDataActions(notify: (text: string, error?: boolean) => void) {
   const [exporting, setExporting] = useState(false)
   const [backingUp, setBackingUp] = useState(false)

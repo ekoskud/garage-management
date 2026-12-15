@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Expense, GarageData, Vehicle } from './data'
-import { api } from './api'
+import { api, type BackupFile } from './api'
 
 type Result = GarageData & { id?: string }
 
@@ -41,6 +41,7 @@ export function useGarage() {
     saveExpense: (e: Omit<Expense, 'id'> & { id?: string }) =>
       e.id ? run(`/expenses/${encodeURIComponent(e.id)}`, 'PUT', e) : run('/expenses', 'POST', e),
     deleteExpense: (id: string) => run(`/expenses/${encodeURIComponent(id)}`, 'DELETE'),
+    restoreBackup: (file: BackupFile) => run('/import', 'POST', file),
   }
 }
 

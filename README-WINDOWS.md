@@ -46,12 +46,15 @@ so keep your Windows account password-protected too.
 
 Backups:
 
-- **Backup .db** on the Settings page downloads a complete copy of the database.
-  To restore one, close Garasi, replace `data\garage.db` with the backup file, and start again.
+- **Download backup** on the Settings page saves all vehicles and expenses to one JSON file (without your PIN).
+- **Restore from backup** on the same page replaces everything with the contents of such a file.
+  Your PIN stays the same.
+- Have a `.db` backup from an older version? Close Garasi, replace `data\garage.db` with it
+  (delete `garage.db-wal` and `garage.db-shm` if they are there), and start again.
 - **Export PDF** downloads a printable report of every vehicle and expense.
 - To move Garasi to another PC, copy the whole folder (or just `data\garage.db`) across.
 
-The `.db` file can also be opened with any SQLite tool (e.g. *DB Browser for SQLite*).
+The database file can also be opened with any SQLite tool (e.g. *DB Browser for SQLite*).
 Tables: `vehicles`, `expenses` (expenses are deleted with their vehicle).
 
 ## Options

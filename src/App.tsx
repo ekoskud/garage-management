@@ -99,7 +99,14 @@ export default function App() {
 
       <main className="app-content">
         {view === SECURITY ? (
-          <SecurityView data={data} notify={(text, error) => setToast({ text, error })} />
+          <SecurityView
+            data={data}
+            notify={(text, error) => setToast({ text, error })}
+            onRestore={async (file) => {
+              await garage.restoreBackup(file)
+              setTxCategory(null) // the restored data may not have this category
+            }}
+          />
         ) : view === VEHICLES ? (
           <VehiclesView data={data} onOpen={select} onAddVehicle={addVehicle} />
         ) : view === TRANSACTIONS ? (
