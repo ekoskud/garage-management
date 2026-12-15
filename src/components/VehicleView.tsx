@@ -7,6 +7,7 @@ import { MonthlyChart } from './MonthlyChart'
 import { CategoryBar, PageHead, Plate, Stat, catStyle } from './ui'
 import { useT } from '../i18n'
 import { useMoney } from '../privacy'
+import { usePhone } from '../phone'
 
 export function VehicleView({
   vehicle,
@@ -30,40 +31,64 @@ export function VehicleView({
   const [filter, setFilter] = useState<string | null>(null)
   const { t, cat, vehicleType, powertrain } = useT()
   const { formatIDR } = useMoney()
+  const phone = usePhone()
   const s = summarize(expenses)
   const lastService = [...expenses].filter((e) => e.category === 'Service').sort((a, b) => b.date.localeCompare(a.date))[0]
   const minOdo = expenses.length ? Math.min(...expenses.map((e) => e.odometer)) : 0
   const span = s.odometer - minOdo
+  const bought = vehicle.purchasePrice != null && t('vehicle.boughtFor', { amount: formatIDR(vehicle.purchasePrice) })
+  const manage = (
+    <>
+      <button type="button" className={`btn ghost ${phone ? 'sm' : ''}`} onClick={onEditVehicle}>
+        <Pencil /> {t('common.edit')}
+      </button>
+      <button
+        type="button"
+        className={`btn ghost flex-none! text-bad ${phone ? 'sm px-2.5!' : 'px-3!'}`}
+        onClick={onDeleteVehicle}
+        aria-label={t('vehicle.deleteAria')}
+        title={t('vehicle.deleteAria')}
+      >
+        <Trash2 />
+      </button>
+    </>
+  )
 
   return (
     <>
       <PageHead
+        solo
         sub={
           <>
             {vehicleType(vehicle.type)} · {vehicle.year} · {powertrain(vehicle.powertrain)}
-            {vehicle.purchasePrice != null && <> · {t('vehicle.boughtFor', { amount: formatIDR(vehicle.purchasePrice) })}</>}
+            {bought && !phone && <> · {bought}</>}
           </>
         }
         title={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h1 className="min-w-0 break-words">{vehicle.name}</h1>
-            <Plate plate={vehicle.plate} size="lg" />
+            {!phone && <Plate plate={vehicle.plate} size="lg" />}
           </div>
         }
         actions={
           <>
-            <button type="button" className="btn ghost" onClick={onEditVehicle}>
-              <Pencil /> {t('common.edit')}
-            </button>
-            <button type="button" className="btn ghost flex-none! px-3! text-bad" onClick={onDeleteVehicle} aria-label={t('vehicle.deleteAria')} title={t('vehicle.deleteAria')}>
-              <Trash2 />
-            </button>
+            {!phone && manage}
             <button type="button" className="btn primary" onClick={onAdd}>
-              <Plus /> {t('act.addExpense')}
+              <Plus /> <span className="btn-l">{t('act.addExpense')}</span>
             </button>
           </>
         }
       />
+
+      {phone && (
+        <div className="flex items-center gap-2">
+          <div className="mr-auto flex min-w-0 flex-col items-start gap-1.5">
+            <Plate plate={vehicle.plate} size="lg" />
+            {bought && <span className="text-[13px] text-muted">{bought}</span>}
+          </div>
+          {manage}
+        </div>
+      )}
 
       <section className="stats" aria-label={t('vehicle.summaryAria')}>
         <Stat label={t('vehicle.totalSpend')} value={formatIDR(s.total)} sub={t('count.entries', { count: s.count })} />

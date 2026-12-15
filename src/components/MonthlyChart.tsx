@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
 import { useMoney } from '../privacy'
+import { usePhone } from '../phone'
 
 export function MonthlyChart({ data }: { data: { key: string; total: number }[] }) {
   const [hover, setHover] = useState<number | null>(null)
   const { t, locale } = useT()
+  const phone = usePhone()
   const { formatIDR, formatCompact } = useMoney()
   if (!data.length) return <div className="py-10 text-center text-sm text-muted">{t('empty.expenses')}</div>
   const max = Math.max(...data.map((d) => d.total), 1)
@@ -24,12 +26,12 @@ export function MonthlyChart({ data }: { data: { key: string; total: number }[] 
             · {formatIDR(active.total)}
           </>
         ) : (
-          t('chart.hover')
+          t(phone ? 'chart.tap' : 'chart.hover')
         )}
       </div>
       <div className="flex h-44 items-end gap-[3px]" onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => (
-          <div key={d.key} className="relative flex h-full min-w-0 flex-1 flex-col justify-end" onMouseEnter={() => setHover(i)}>
+          <div key={d.key} className="relative flex h-full min-w-0 flex-1 flex-col justify-end" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)}>
             {d.total > 0 && d.total === max && (
               <span className="absolute -top-0.5 left-1/2 -translate-x-1/2 font-mono text-[10px] whitespace-nowrap text-muted">{formatCompact(d.total)}</span>
             )}

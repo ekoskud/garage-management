@@ -125,9 +125,10 @@ export function Stat({ label, value, sub }: { label: string; value: ReactNode; s
   )
 }
 
-export function PageHead({ sub, title, actions }: { sub?: ReactNode; title: ReactNode; actions?: ReactNode }) {
+/** `solo`: the actions are one button, shown on phones as a round icon next to the title (put its label in .btn-l). */
+export function PageHead({ sub, title, actions, solo }: { sub?: ReactNode; title: ReactNode; actions?: ReactNode; solo?: boolean }) {
   return (
-    <header className="pagehead">
+    <header className={solo ? 'pagehead solo' : 'pagehead'}>
       <div className="min-w-0">
         {sub && <p className="sub eyebrow">{sub}</p>}
         {typeof title === 'string' ? <h1>{title}</h1> : title}

@@ -1318,6 +1318,410 @@
     }
   }
 
+  /* ---------- phone layout: lists instead of tables (see phone.ts; same look as Kartu) ---------- */
+  @media (max-width: 899px) {
+    .pagehead.solo {
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .pagehead.solo .head-actions {
+      flex: none;
+      width: auto;
+    }
+    .pagehead.solo .head-actions .btn {
+      flex: none;
+      width: 48px;
+      height: 48px;
+      padding: 0;
+      border-radius: 50%;
+    }
+    .pagehead.solo .head-actions .btn svg {
+      width: 20px;
+      height: 20px;
+    }
+    .pagehead.solo .btn-l {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+    .hero-side {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 16px;
+      padding: 18px 22px;
+    }
+    .hero-side > div {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    .hero-side .hs-v {
+      font-size: clamp(16px, 5vw, 24px);
+      white-space: nowrap;
+    }
+    .hero-side .hs-s {
+      font-size: 12px;
+    }
+    .btn.sm {
+      min-height: 36px;
+      height: 36px;
+    }
+  }
+  .txm {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .txm-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .txm-bar {
+    display: flex;
+    gap: 8px;
+  }
+  .txm-bar .btn {
+    height: 46px;
+    border-color: var(--ds-line);
+  }
+  .txm-search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  .txm-search svg {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    width: 17px;
+    height: 17px;
+    transform: translateY(-50%);
+    color: var(--ds-muted);
+    pointer-events: none;
+  }
+  /* 16px: iOS zooms into smaller inputs. */
+  .txm-search input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px 0 43px;
+    border: 1px solid var(--ds-line);
+    border-radius: 999px;
+    outline: none;
+    background: var(--ds-surface);
+    font-size: 16px;
+  }
+  .txm-search input:focus {
+    border-color: var(--ds-ink);
+    box-shadow: 0 0 0 4px var(--ds-ring);
+  }
+  .fcount {
+    display: inline-grid;
+    place-items: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: var(--ds-ink);
+    color: var(--on-primary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .fchips {
+    display: flex;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .fchips::-webkit-scrollbar {
+    display: none;
+  }
+  .fchip {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid var(--ds-line);
+    border-radius: 999px;
+    background: var(--ds-surface);
+    color: var(--ds-ink-2);
+    font-size: 13px;
+    font-weight: 520;
+    white-space: nowrap;
+  }
+  .fchip[aria-pressed='true'] {
+    border-color: var(--ds-ink);
+    background: var(--ds-ink);
+    color: var(--on-primary);
+  }
+  .txm-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 4px 0;
+    font-size: 13px;
+    color: var(--ds-muted);
+  }
+  .txm-top b {
+    font-weight: 600;
+    color: var(--ds-ink);
+    white-space: nowrap;
+  }
+  /* Month headings stay below the 59px top bar while their rows scroll by. */
+  .txm-month {
+    position: sticky;
+    top: 59px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--ds-line);
+    background: var(--ds-surface-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .txm-group + .txm-group .txm-month {
+    border-top: 1px solid var(--ds-line);
+  }
+  .txm-group:first-child .txm-month {
+    border-radius: calc(var(--ds-radius) - 1px) calc(var(--ds-radius) - 1px) 0 0;
+  }
+  .txm-sum {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--ds-muted);
+    white-space: nowrap;
+  }
+  .txr {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    width: 100%;
+    min-height: 64px;
+    padding: 11px 16px 11px 14px;
+    border: 0;
+    background: none;
+    text-align: left;
+    touch-action: manipulation;
+  }
+  .txr:active,
+  .vrow:active {
+    background: var(--ds-surface-2);
+  }
+  .txr:focus-visible,
+  .vrow:focus-visible {
+    outline-offset: -2px;
+  }
+  .txm-rows li + li {
+    position: relative;
+  }
+  .txm-rows li + li::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 60px;
+    right: 0;
+    height: 1px;
+    background: var(--ds-line);
+  }
+  .txr-lead {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+  }
+  .txr-lead b {
+    font-size: 17px;
+    font-weight: 560;
+    letter-spacing: -0.02em;
+  }
+  .txr-lead small {
+    margin-top: 2px;
+    font-family: var(--ds-mono);
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ds-muted);
+    white-space: nowrap;
+  }
+  .txr-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .txr-l {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .txr-t {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    font-size: 14.5px;
+    font-weight: 540;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .txr-amt {
+    flex: none;
+    font-size: 14.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .txr-s {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12.5px;
+    color: var(--ds-muted);
+  }
+  .txr-s i {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: 0.06em;
+  }
+  .txr-c {
+    color: var(--ds-ink-2);
+  }
+  .vrow {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    padding: 13px 14px 13px 16px;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+  .vrow-ic {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--ds-surface-3);
+    color: var(--ds-ink-2);
+  }
+  .vrow-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+  }
+  .vrow-t {
+    max-width: 100%;
+    font-size: 14.5px;
+    font-weight: 560;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .vrow-r {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    font-size: 14.5px;
+  }
+  .vrow-r b {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  /* Filter and detail sheets */
+  .fs-h {
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 560;
+    color: var(--ds-ink-2);
+  }
+  .fs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .fs-grid .fchip {
+    min-height: 44px;
+  }
+  .fs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sheet-actions {
+    display: flex;
+    gap: 8px;
+    padding-top: 18px;
+    border-top: 1px solid var(--ds-line);
+  }
+  .sheet-actions .btn {
+    flex: 1;
+    min-height: 46px;
+  }
+  .sheet-actions .btn.primary {
+    flex: 2;
+  }
+  .txd-amt {
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+  .txd-desc {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--ds-ink-2);
+    overflow-wrap: anywhere;
+  }
+  .txd-facts {
+    margin-top: 18px;
+  }
+  .txd-facts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 11px 0;
+    border-top: 1px solid var(--ds-line);
+    font-size: 14px;
+  }
+  .txd-facts dt {
+    flex: none;
+    color: var(--ds-muted);
+  }
+  .txd-facts dd {
+    text-align: right;
+    font-weight: 520;
+    overflow-wrap: anywhere;
+  }
+
   /* ---------- toast ---------- */
   .toast {
     position: fixed;

@@ -130,6 +130,7 @@ export const en = {
   'chart.monthly': 'Monthly spend',
   'chart.byCategory': 'By category',
   'chart.hover': 'Hover a bar for details',
+  'chart.tap': 'Tap a bar for details',
   'empty.expenses': 'No expenses yet.',
 
   // Vehicle page
@@ -190,6 +191,21 @@ export const en = {
   'table.filteredTotal': 'Filtered total',
   'table.total': 'Total',
   'table.csvName': 'garage-transactions',
+
+  // Transactions on phones
+  'list.details': 'Transaction details',
+  'list.filterTitle': 'Sort & filter',
+  'list.filter': 'Filter',
+  'list.sort': 'Sort by',
+  'list.newest': 'Newest first',
+  'list.oldest': 'Oldest first',
+  'list.highest': 'Highest amount',
+  'list.lowest': 'Lowest amount',
+  'list.search': 'Search expenses',
+  'list.reset': 'Reset',
+  'list.show': 'Show {count}',
+  'list.more': 'Show {count} more',
+  'list.exportCsv': 'Export CSV',
 
   // Pager
   'pager.showing': 'Showing {range} of {total}',

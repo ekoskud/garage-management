@@ -114,10 +114,11 @@ export default function App() {
             <PageHead
               sub={t('count.transactions', { count: data.expenses.length })}
               title={t('nav.transactions')}
+              solo
               actions={
                 data.vehicles.length > 0 && (
                   <button type="button" className="btn primary" onClick={logExpense}>
-                    <Plus /> {t('act.logExpense')}
+                    <Plus /> <span className="btn-l">{t('act.logExpense')}</span>
                   </button>
                 )
               }
@@ -161,6 +162,7 @@ export default function App() {
             onViewAll={() => select(TRANSACTIONS)}
             onAddVehicle={addVehicle}
             onLogExpense={logExpense}
+            onDeleteExpense={confirmDelete}
             onEditExpense={(id) => {
               const e = data.expenses.find((x) => x.id === id)
               if (e) setDialog({ kind: 'expense', expense: e })

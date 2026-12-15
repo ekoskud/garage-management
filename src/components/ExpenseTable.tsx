@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ArrowUpDown, FileDown, Pencil, Search, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, FileDown, ListFilter, Pencil, Search, Trash2, X } from 'lucide-react'
 import { formatDate, type Expense, type Vehicle } from '../data'
+import { ExpenseDetail, ExpenseRows, FilterSheet } from './ExpenseList'
 import { Pagination } from './Pagination'
-import { Plate, catStyle } from './ui'
+import { Plate, VehicleIcon, catStyle } from './ui'
 import { useT } from '../i18n'
 import { useMoney } from '../privacy'
+import { usePhone } from '../phone'
 
 type SortKey = 'date' | 'amount' | 'odometer' | 'category' | 'vehicle'
+/** Rows added by each "Show more" on phones. */
+const PHONE_STEP = 25
 
 export function ExpenseTable({
   title,
@@ -42,6 +46,10 @@ export function ExpenseTable({
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'date', dir: -1 })
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
+  const phone = usePhone()
+  const [shown, setShown] = useState(PHONE_STEP)
+  const [filtering, setFiltering] = useState(false)
+  const [open, setOpen] = useState<Expense | null>(null)
 
   const vMap = useMemo(() => Object.fromEntries(vehicles.map((v) => [v.id, v])), [vehicles])
   const categories = useMemo(() => [...new Set(expenses.map((e) => e.category))].sort((a, b) => cat(a).localeCompare(cat(b))), [expenses, cat])
@@ -68,7 +76,10 @@ export function ExpenseTable({
   }, [expenses, category, vehicleId, year, query, sort, vMap, cat])
 
   // Go back to page 1 when the filters or sort change.
-  useEffect(() => setPage(1), [category, vehicleId, year, query, sort, pageSize])
+  useEffect(() => {
+    setPage(1)
+    setShown(PHONE_STEP)
+  }, [category, vehicleId, year, query, sort, pageSize])
 
   // Keep the page in range after deletes shrink the list.
   const pages = Math.max(1, Math.ceil(rows.length / pageSize))
@@ -119,6 +130,101 @@ export function ExpenseTable({
       </button>
     </th>
   )
+
+  if (phone) {
+    const sorts = (
+      [
+        ['date', -1, 'list.newest'],
+        ['date', 1, 'list.oldest'],
+        ['amount', -1, 'list.highest'],
+        ['amount', 1, 'list.lowest'],
+      ] as const
+    ).map(([key, dir, label]) => ({ id: `${key}:${dir}`, label: t(label), sort: { key, dir } }))
+    const sortId = `${sort.key}:${sort.dir}`
+    const active = (category ? 1 : 0) + (year ? 1 : 0)
+    return (
+      <section className="txm" aria-label={heading}>
+        {!showVehicle && (
+          <h2 className="txm-title">
+            {heading} <span className="n">{expenses.length}</span>
+          </h2>
+        )}
+        <div className="txm-bar">
+          <label className="txm-search">
+            <span className="sr-only">{t('common.search')}</span>
+            <Search aria-hidden="true" />
+            <input type="search" enterKeyHint="search" placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </label>
+          <button type="button" className="btn ghost" onClick={() => setFiltering(true)} aria-haspopup="dialog">
+            <ListFilter /> {t('list.filter')}
+            {active > 0 && <span className="fcount">{active}</span>}
+          </button>
+        </div>
+        {showVehicle && vehicles.length > 1 && (
+          <div className="fchips" role="group" aria-label={t('table.filterVehicle')}>
+            <button type="button" className="fchip" aria-pressed={!vehicleId} onClick={() => setVehicleId('')}>
+              {t('table.allVehicles')}
+            </button>
+            {vehicles.map((v) => (
+              <button type="button" key={v.id} className="fchip" aria-pressed={vehicleId === v.id} onClick={() => setVehicleId(v.id)}>
+                <VehicleIcon type={v.type} /> {v.name}
+              </button>
+            ))}
+          </div>
+        )}
+        {rows.length > 0 && (
+          <p className="txm-top" aria-live="polite">
+            <span>
+              {hasFilters ? `${t('count.transactions', { count: rows.length })} · ` : ''}
+              {sorts.find((s) => s.id === sortId)?.label}
+            </span>
+            <b>{formatIDR(filteredTotal)}</b>
+          </p>
+        )}
+        <div className="panel">
+          {rows.length ? (
+            <ExpenseRows rows={rows.slice(0, shown)} all={rows} byMonth={sort.key === 'date'} vehicles={showVehicle && !vehicleId ? vMap : undefined} onOpen={setOpen} />
+          ) : (
+            <div className="flex flex-col items-center gap-4 px-6 py-14 text-center text-sm text-muted">
+              {expenses.length ? t('table.noMatch') : t('table.empty')}
+              {expenses.length > 0 && (
+                <button type="button" className="btn ghost sm" onClick={clearFilters}>
+                  {t('table.clearFilters')}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        {rows.length > shown && (
+          <button type="button" className="btn ghost self-center" onClick={() => setShown(shown + PHONE_STEP)}>
+            {t('list.more', { count: Math.min(PHONE_STEP, rows.length - shown) })}
+          </button>
+        )}
+        {filtering && (
+          <FilterSheet
+            sorts={sorts}
+            sort={sortId}
+            onSort={(id) => setSort(sorts.find((s) => s.id === id)!.sort)}
+            categories={categories}
+            category={category}
+            onCategory={onCategory}
+            years={years}
+            year={year}
+            onYear={setYear}
+            count={rows.length}
+            onReset={() => {
+              setYear('')
+              onCategory(null)
+              setSort({ key: 'date', dir: -1 })
+            }}
+            onExport={exportCsv}
+            onClose={() => setFiltering(false)}
+          />
+        )}
+        {open && <ExpenseDetail expense={open} vehicle={vMap[open.vehicleId]} onClose={() => setOpen(null)} onEdit={onEdit} onDelete={onDelete} />}
+      </section>
+    )
+  }
 
   return (
     <section className="panel overflow-hidden" aria-label={heading}>

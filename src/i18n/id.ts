@@ -121,6 +121,7 @@ export const id: Messages = {
   'chart.monthly': 'Pengeluaran bulanan',
   'chart.byCategory': 'Per kategori',
   'chart.hover': 'Arahkan ke batang untuk melihat detail',
+  'chart.tap': 'Ketuk batang untuk melihat detail',
   'empty.expenses': 'Belum ada pengeluaran.',
 
   'vehicle.deleteAria': 'Hapus kendaraan',
@@ -178,6 +179,21 @@ export const id: Messages = {
   'table.filteredTotal': 'Total terfilter',
   'table.total': 'Total',
   'table.csvName': 'transaksi-garasi',
+
+  // Transactions on phones
+  'list.details': 'Detail transaksi',
+  'list.filterTitle': 'Urutkan & filter',
+  'list.filter': 'Filter',
+  'list.sort': 'Urutkan',
+  'list.newest': 'Terbaru',
+  'list.oldest': 'Terlama',
+  'list.highest': 'Jumlah terbesar',
+  'list.lowest': 'Jumlah terkecil',
+  'list.search': 'Cari pengeluaran',
+  'list.reset': 'Atur ulang',
+  'list.show': 'Tampilkan {count}',
+  'list.more': 'Tampilkan {count} lagi',
+  'list.exportCsv': 'Ekspor CSV',
 
   'pager.showing': 'Menampilkan {range} dari {total}',
   'pager.rows': 'Baris',

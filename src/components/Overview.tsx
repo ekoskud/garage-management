@@ -1,10 +1,12 @@
-import { ArrowUpRight, Plus } from 'lucide-react'
-import { categoryColor, formatDate, formatKm, type GarageData, type Vehicle } from '../data'
+import { ArrowUpRight, ChevronRight, Plus } from 'lucide-react'
+import { categoryColor, formatDate, formatKm, type Expense, type GarageData, type Vehicle } from '../data'
 import { monthly, summarize } from '../store'
 import { MonthlyChart } from './MonthlyChart'
 import { CategoryBar, CategoryDot, PageHead, Plate, VehicleIcon } from './ui'
 import { useT } from '../i18n'
 import { useMoney } from '../privacy'
+import { usePhone } from '../phone'
+import { RecentRows } from './ExpenseList'
 
 function VehicleCard({ v, data, total, onOpen }: { v: Vehicle; data: GarageData; total: number; onOpen: (id: string) => void }) {
   const s = summarize(data.expenses.filter((e) => e.vehicleId === v.id))
@@ -61,6 +63,33 @@ function VehicleGrid({ data, onOpen }: { data: GarageData; onOpen: (id: string) 
   )
 }
 
+/** The overview on phones: one line per vehicle. The full cards are on the Vehicles page. */
+function VehicleRows({ ranked, total, onOpen }: { ranked: { v: Vehicle; total: number }[]; total: number; onOpen: (id: string) => void }) {
+  const { formatIDR } = useMoney()
+  return (
+    <ul className="panel overflow-hidden">
+      {ranked.map(({ v, total: spent }) => (
+        <li key={v.id} className="border-t border-line first:border-t-0">
+          <button type="button" className="vrow" onClick={() => onOpen(v.id)}>
+            <span className="vrow-ic">
+              <VehicleIcon type={v.type} className="size-[18px]" />
+            </span>
+            <span className="vrow-main">
+              <span className="vrow-t">{v.name}</span>
+              <Plate plate={v.plate} size="sm" />
+            </span>
+            <span className="vrow-r">
+              <b>{formatIDR(spent)}</b>
+              <span className="font-mono text-[11px] text-muted">{total ? ((spent / total) * 100).toFixed(0) : 0}%</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted" aria-hidden="true" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function NoVehicles({ onAddVehicle }: { onAddVehicle: () => void }) {
   const { t } = useT()
   return (
@@ -82,9 +111,10 @@ export function VehiclesView({ data, onOpen, onAddVehicle }: { data: GarageData;
       <PageHead
         sub={t('count.vehicles', { count: data.vehicles.length })}
         title={t('nav.vehicles')}
+        solo
         actions={
           <button type="button" className="btn primary" onClick={onAddVehicle}>
-            <Plus /> {t('act.addVehicle')}
+            <Plus /> <span className="btn-l">{t('act.addVehicle')}</span>
           </button>
         }
       />
@@ -97,6 +127,7 @@ export function Overview({
   data,
   onOpen,
   onEditExpense,
+  onDeleteExpense,
   onViewAll,
   onAddVehicle,
   onLogExpense,
@@ -104,17 +135,19 @@ export function Overview({
   data: GarageData
   onOpen: (id: string) => void
   onEditExpense: (id: string) => void
+  onDeleteExpense: (e: Expense) => void
   onViewAll: () => void
   onAddVehicle: () => void
   onLogExpense: () => void
 }) {
   const { t, rich, cat } = useT()
+  const phone = usePhone()
   const { formatIDR, formatCompact } = useMoney()
   const all = summarize(data.expenses)
   const months = monthly(data.expenses)
   const thisYear = String(new Date().getFullYear())
   const yearTotal = data.expenses.filter((e) => e.date.startsWith(thisYear)).reduce((s, e) => s + e.amount, 0)
-  const recent = [...data.expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 7)
+  const recent = [...data.expenses].sort((a, b) => b.date.localeCompare(a.date)).slice(0, phone ? 5 : 7)
   const vMap = Object.fromEntries(data.vehicles.map((v) => [v.id, v]))
   const byVehicle = data.vehicles
     .map((v) => ({ v, total: summarize(data.expenses.filter((e) => e.vehicleId === v.id)).total }))
@@ -127,14 +160,18 @@ export function Overview({
       <PageHead
         sub={`${t('count.vehicles', { count: data.vehicles.length })} · ${t('count.entries', { count: all.count })}`}
         title={t('nav.overview')}
+        solo
         actions={
           <>
-            <button type="button" className="btn ghost" onClick={onAddVehicle}>
-              <Plus /> {t('act.addVehicle')}
-            </button>
+            {/* Phones: the Vehicles page has this button. */}
+            {!phone && (
+              <button type="button" className="btn ghost" onClick={onAddVehicle}>
+                <Plus /> {t('act.addVehicle')}
+              </button>
+            )}
             {data.vehicles.length > 0 && (
               <button type="button" className="btn primary" onClick={onLogExpense}>
-                <Plus /> {t('act.logExpense')}
+                <Plus /> <span className="btn-l">{t('act.logExpense')}</span>
               </button>
             )}
           </>
@@ -214,10 +251,30 @@ export function Overview({
         <div className="block-head mb-0">
           <h2>{t('nav.vehicles')}</h2>
         </div>
-        {data.vehicles.length ? <VehicleGrid data={data} onOpen={onOpen} /> : <NoVehicles onAddVehicle={onAddVehicle} />}
+        {!data.vehicles.length ? (
+          <NoVehicles onAddVehicle={onAddVehicle} />
+        ) : phone ? (
+          <VehicleRows ranked={byVehicle} total={all.total} onOpen={onOpen} />
+        ) : (
+          <VehicleGrid data={data} onOpen={onOpen} />
+        )}
       </section>
 
-      {recent.length > 0 && (
+      {recent.length > 0 && phone && (
+        <section className="flex flex-col gap-3.5">
+          <div className="block-head mb-0">
+            <h2>{t('overview.recent')}</h2>
+            <button type="button" onClick={onViewAll} className="textlink">
+              {t('overview.viewAll', { count: data.expenses.length })} <ArrowUpRight />
+            </button>
+          </div>
+          <div className="panel">
+            <RecentRows rows={recent} vehicles={vMap} onEdit={(e) => onEditExpense(e.id)} onDelete={onDeleteExpense} />
+          </div>
+        </section>
+      )}
+
+      {recent.length > 0 && !phone && (
         <section className="panel padded">
           <div className="block-head">
             <h2>{t('overview.recent')}</h2>
