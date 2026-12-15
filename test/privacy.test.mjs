@@ -12,9 +12,10 @@ const MASK = '••••••'
 let vite
 let store
 let onStorage
+let onPageshow
 
 before(async () => {
-  globalThis.window = { addEventListener: (type, fn) => type === 'storage' && onStorage.push(fn) }
+  globalThis.window = { addEventListener: (type, fn) => ({ storage: onStorage, pageshow: onPageshow })[type]?.push(fn) }
   globalThis.document = { documentElement: { setAttribute() {}, removeAttribute() {} } }
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
@@ -35,6 +36,7 @@ after(() => vite?.close())
 beforeEach(() => {
   store = new Map()
   onStorage = []
+  onPageshow = []
 })
 
 /** Loads src/privacy.ts afresh, as a page load would. */
@@ -48,6 +50,13 @@ const fireStorage = (key) => onStorage.forEach((fn) => fn({ key }))
 test('amounts are shown by default and nothing is written', async () => {
   assert.equal(isHidden(await load()), false)
   assert.equal(store.size, 0)
+})
+
+test('a page restored by the Back button picks up a change it missed', async () => {
+  const privacy = await load()
+  store.set('suite-hide', '1')
+  onPageshow.forEach((fn) => fn({ persisted: true }))
+  assert.equal(isHidden(privacy), true)
 })
 
 test('"bs.hide" is migrated once and left in place', async () => {

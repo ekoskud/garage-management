@@ -46,14 +46,21 @@ export function setHidden(hidden: boolean) {
   emit()
 }
 
-// Another tab, or another suite app on this origin, changed the setting.
-window.addEventListener('storage', (e) => {
-  if (e.key !== KEY && e.key !== null) return
+function recheck() {
   const v = read()
   if (v !== current) {
     current = v
     emit()
   }
+}
+
+// Another tab, or another suite app on this origin, changed the setting.
+window.addEventListener('storage', (e) => {
+  if (e.key === KEY || e.key === null) recheck()
+})
+// A page restored by the Back button (back/forward cache) missed the events sent while it was frozen.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) recheck()
 })
 
 const subscribe = (fn: () => void) => {
