@@ -481,6 +481,12 @@
       padding: 22px max(16px, env(safe-area-inset-right, 0px)) calc(100px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     }
   }
+  /* Phones: five tool buttons (hub, theme, language, hide amounts, lock) leave no room for the tagline, so the top bar shows the short brand. */
+  @media (max-width: 459px) {
+    .side .brand-name span {
+      display: none;
+    }
+  }
   @media (max-width: 389px) {
     .tools {
       gap: 6px;
@@ -489,9 +495,13 @@
       font-size: 10px;
       letter-spacing: -0.01em;
     }
-    .side .brand-name span,
     .auth-top .brand-name span {
       display: none;
+    }
+  }
+  @media (max-width: 339px) {
+    .tools {
+      gap: 3px;
     }
   }
 

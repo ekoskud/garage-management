@@ -7,9 +7,10 @@ import { useDataActions } from './Sidebar'
 import { PageHead } from './ui'
 import { useT, type Key, type Lang } from '../i18n'
 import { THEMES, setTheme, useTheme, type Theme } from '../theme'
+import { setHidden, useHidden } from '../privacy'
 import { useHubUrl } from '../hub'
 import { HubIcon } from './chrome'
-import { Segmented, SettingsConfirm, SettingsRow, SettingsSection, SettingsStack } from './settings'
+import { Segmented, SettingsConfirm, SettingsRow, SettingsSection, SettingsStack, Switch } from './settings'
 
 const LANGS: { value: Lang; label: string; lang?: string }[] = [
   { value: 'en', label: 'English' },
@@ -179,6 +180,7 @@ export function SecurityView({
   const { backup, backingUp, exportPdf, exporting } = useDataActions(notify)
   const { lock, autoLockMinutes, setAutoLockMinutes } = useAuth()
   const theme = useTheme()
+  const hidden = useHidden()
   const hubUrl = useHubUrl()
   const [info, setInfo] = useState<Info | null>(null)
   const [current, setCurrent] = useState('')
@@ -266,6 +268,13 @@ export function SecurityView({
             label={t('lang.label')}
             labelId="set-lang-l"
             control={<Segmented<Lang> labelledBy="set-lang-l" options={LANGS} value={lang} onChange={setLang} />}
+          />
+          <SettingsRow
+            label={t('privacy.hide')}
+            labelId="set-hide-l"
+            desc={t('settings.hideDesc')}
+            layout="inline"
+            control={<Switch labelledBy="set-hide-l" checked={hidden} onChange={setHidden} />}
           />
         </SettingsSection>
 

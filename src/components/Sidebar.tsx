@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Car, LayoutDashboard, Lock, Plus, Receipt, SlidersHorizontal } from 'lucide-react'
-import { formatCompact, type GarageData } from '../data'
+import type { GarageData } from '../data'
 import { summarize } from '../store'
 import { downloadBackup } from '../api'
 import { useAuth } from '../auth/context'
-import { BrandMark, BrandName, HubLink, LangButton, ThemeButton } from './chrome'
+import { BrandMark, BrandName, HubLink, LangButton, PrivacyButton, ThemeButton } from './chrome'
 import { t, useT } from '../i18n'
+import { useMoney } from '../privacy'
 import { VehicleIcon } from './ui'
 
 export const TRANSACTIONS = '__transactions'
@@ -59,6 +60,7 @@ export function Sidebar({
 }) {
   const { lock } = useAuth()
   const { t } = useT()
+  const { formatCompact } = useMoney()
 
   return (
     <aside className="side">
@@ -115,6 +117,7 @@ export function Sidebar({
         <HubLink />
         <ThemeButton />
         <LangButton />
+        <PrivacyButton />
         <button type="button" className="iconbtn" onClick={lock} title={t('lock.title')} aria-label={t('lock.aria')}>
           <Lock />
         </button>

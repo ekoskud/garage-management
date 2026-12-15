@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
-import { formatDate, formatIDR, formatKm, formatMonthYear, type Expense, type Vehicle } from '../data'
+import { formatDate, formatKm, formatMonthYear, type Expense, type Vehicle } from '../data'
 import { ExpenseTable } from './ExpenseTable'
 import { monthly, summarize } from '../store'
 import { MonthlyChart } from './MonthlyChart'
 import { CategoryBar, PageHead, Plate, Stat, catStyle } from './ui'
 import { useT } from '../i18n'
+import { useMoney } from '../privacy'
 
 export function VehicleView({
   vehicle,
@@ -28,6 +29,7 @@ export function VehicleView({
 }) {
   const [filter, setFilter] = useState<string | null>(null)
   const { t, cat, vehicleType, powertrain } = useT()
+  const { formatIDR } = useMoney()
   const s = summarize(expenses)
   const lastService = [...expenses].filter((e) => e.category === 'Service').sort((a, b) => b.date.localeCompare(a.date))[0]
   const minOdo = expenses.length ? Math.min(...expenses.map((e) => e.odometer)) : 0

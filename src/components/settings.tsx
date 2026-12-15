@@ -88,6 +88,15 @@ export function SettingsConfirm(props: {
   return <InlineConfirm {...props} className="set-confirm" />
 }
 
+/** On/off switch; put it in a SettingsRow with layout="inline". */
+export function Switch({ labelledBy, checked, onChange }: { labelledBy: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" className="switch" role="switch" aria-checked={checked} aria-labelledby={labelledBy} onClick={() => onChange(!checked)}>
+      <span className="knob" />
+    </button>
+  )
+}
+
 /** Segmented control: a labelled group of toggle buttons (aria-pressed), exactly one selected. */
 export function Segmented<T extends string | number>({
   labelledBy,

@@ -41,6 +41,7 @@ export const CATEGORY_COLORS: Record<string, string> = {
 export const categoryColor = (c: string) => CATEGORY_COLORS[c] ?? CATEGORY_COLORS.Other
 
 const idr = new Intl.NumberFormat('en-US')
+// On screen, use the formatters from useMoney() in privacy.ts instead: they respect "Hide amounts".
 export const formatIDR = (n: number) => `Rp ${idr.format(Math.round(n))}`
 export const formatCompact = (n: number) => {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 1 : 2).replace(/\.?0+$/, '')}M`

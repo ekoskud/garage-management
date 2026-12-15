@@ -1,13 +1,15 @@
 import { ArrowUpRight, Plus } from 'lucide-react'
-import { categoryColor, formatCompact, formatDate, formatIDR, formatKm, type GarageData, type Vehicle } from '../data'
+import { categoryColor, formatDate, formatKm, type GarageData, type Vehicle } from '../data'
 import { monthly, summarize } from '../store'
 import { MonthlyChart } from './MonthlyChart'
 import { CategoryBar, CategoryDot, PageHead, Plate, VehicleIcon } from './ui'
 import { useT } from '../i18n'
+import { useMoney } from '../privacy'
 
 function VehicleCard({ v, data, total, onOpen }: { v: Vehicle; data: GarageData; total: number; onOpen: (id: string) => void }) {
   const s = summarize(data.expenses.filter((e) => e.vehicleId === v.id))
   const { t, powertrain } = useT()
+  const { formatIDR } = useMoney()
   return (
     <button
       type="button"
@@ -107,6 +109,7 @@ export function Overview({
   onLogExpense: () => void
 }) {
   const { t, rich, cat } = useT()
+  const { formatIDR, formatCompact } = useMoney()
   const all = summarize(data.expenses)
   const months = monthly(data.expenses)
   const thisYear = String(new Date().getFullYear())

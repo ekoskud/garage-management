@@ -12,6 +12,7 @@ Personal garage expense tracker: a React app plus a small Node.js server that st
 - PDF report of every vehicle and expense, and a one-click download of the whole database
 - PIN lock with an escalating lockout after wrong PINs, auto-lock after inactivity and "sign out other browsers"
 - English and Indonesian interface, light / dark / system theme
+- Hide amounts: one tap on the eye button masks every amount on screen
 - No third-party requests: self-hosted fonts, no analytics
 
 ## Quick start
@@ -74,6 +75,12 @@ PIN sessions are kept in server memory only: restarting the server (or the conta
 
 The interface is available in English (default) and Indonesian. The **EN / ID** button in the sidebar and on the PIN screen switches it. The choice is stored in the browser under the `suite-lang` key, shared by every Ledger Suite app on the same origin and synced across open tabs; it is never guessed from the browser language. The PDF report follows the interface language. Texts live in `src/i18n/en.ts` and `src/i18n/id.ts`; `tsc` fails if a key is missing in either language.
 
+## Hide amounts
+
+The **eye** button in the sidebar (top bar on phones), or the switch in Settings → Appearance, replaces every amount on screen with `••••••`. Percentages, counts, dates and odometer readings stay visible, and so does the amount field while you edit an expense. The PDF report, the CSV export and backups always contain the real amounts. The choice is stored in the browser under the `suite-hide` key, shared by every NyuciYuk Suite app on the same origin and synced across open tabs.
+
+In code, components format money with `useMoney()` from `src/privacy.ts`; the plain formatters in `src/data.ts` never mask.
+
 ## Backup and restore
 
 - **Backup:** Settings → **Download backup** saves every vehicle and expense to one JSON file (`garage-management-backup-YYYY-MM-DD.json`). It does not contain your PIN.
@@ -99,14 +106,14 @@ npm ci
 npm run dev              # Vite dev server with the API as middleware
 npm run typecheck        # tsc --noEmit
 npm run build:local      # production build into dist/
-npm test                 # smoke test: starts the built server against a temporary database
+npm test                 # smoke test of the built server (temporary database) and hide-amounts tests
 ```
 
-`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, the path-prefix routing, the session guard, backup and restore, and the SPA fallback.
+`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, the path-prefix routing, the session guard, backup and restore, and the SPA fallback. It also renders the pages with amounts hidden and checks that none is left in the HTML.
 
 [GitHub Actions](.github/workflows/ci.yml) runs on every push and pull request to `main`: typecheck, build and smoke test on the Node.js version in [`.nvmrc`](.nvmrc), and a Docker build for `linux/amd64` and `linux/arm64` (not pushed). [Dependabot](.github/dependabot.yml) proposes weekly npm, Docker and GitHub Actions updates.
 
-Layout: `src/` is the React 19 + Tailwind CSS v4 app, `server/` the Node server (`server.mjs`), API (`api.mjs`), PIN auth (`auth.mjs`) and SQLite storage (`db.mjs`), `test/` the smoke test.
+Layout: `src/` is the React 19 + Tailwind CSS v4 app, `server/` the Node server (`server.mjs`), API (`api.mjs`), PIN auth (`auth.mjs`) and SQLite storage (`db.mjs`), `test/` the tests.
 
 ## License
 

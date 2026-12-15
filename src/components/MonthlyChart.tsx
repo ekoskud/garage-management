@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { formatCompact, formatIDR } from '../data'
 import { useT } from '../i18n'
+import { useMoney } from '../privacy'
 
 export function MonthlyChart({ data }: { data: { key: string; total: number }[] }) {
   const [hover, setHover] = useState<number | null>(null)
   const { t, locale } = useT()
+  const { formatIDR, formatCompact } = useMoney()
   if (!data.length) return <div className="py-10 text-center text-sm text-muted">{t('empty.expenses')}</div>
   const max = Math.max(...data.map((d) => d.total), 1)
   const label = (k: string) => {

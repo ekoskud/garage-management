@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpDown, FileDown, Pencil, Search, Trash2, X } from 'lucide-react'
-import { formatDate, formatIDR, type Expense, type Vehicle } from '../data'
+import { formatDate, type Expense, type Vehicle } from '../data'
 import { Pagination } from './Pagination'
 import { Plate, catStyle } from './ui'
 import { useT } from '../i18n'
+import { useMoney } from '../privacy'
 
 type SortKey = 'date' | 'amount' | 'odometer' | 'category' | 'vehicle'
 
@@ -33,6 +34,7 @@ export function ExpenseTable({
   actions?: ReactNode
 }) {
   const { t, cat } = useT()
+  const { formatIDR } = useMoney()
   const heading = title ?? t('nav.transactions')
   const [query, setQuery] = useState('')
   const [vehicleId, setVehicleId] = useState('')

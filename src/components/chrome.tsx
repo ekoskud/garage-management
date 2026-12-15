@@ -1,6 +1,8 @@
 // Ledger Suite chrome shared by the app shell and the lock screen: brand, theme and language toggles, hub link.
-import { Monitor, Moon, Sun } from 'lucide-react'
+// The hide-amounts toggle is for the app shell only.
+import { Eye, EyeOff, Monitor, Moon, Sun } from 'lucide-react'
 import { THEMES, setTheme, useTheme } from '../theme'
+import { setHidden, useHidden } from '../privacy'
 import { useHubUrl } from '../hub'
 import { useT } from '../i18n'
 
@@ -49,6 +51,24 @@ export function LangButton() {
   return (
     <button type="button" className="iconbtn lang-btn" onClick={toggle} title={t('lang.label')} aria-label={t('lang.label')}>
       {lang.toUpperCase()}
+    </button>
+  )
+}
+
+/** Shows or hides every amount, in all suite apps on this origin. Not on the lock screen (it shows no amounts). */
+export function PrivacyButton() {
+  const hidden = useHidden()
+  const { t } = useT()
+  return (
+    <button
+      type="button"
+      className="iconbtn privacy-btn"
+      onClick={() => setHidden(!hidden)}
+      aria-pressed={hidden}
+      title={t(hidden ? 'privacy.show' : 'privacy.hide')}
+      aria-label={t('privacy.hide')}
+    >
+      {hidden ? <EyeOff /> : <Eye />}
     </button>
   )
 }
