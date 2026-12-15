@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { Check, Eye, EyeOff, FileText, HardDriveDownload, Loader2, Lock, LogOut, Upload } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Check, Eye, EyeOff, FileText, Loader2, Lock, LogOut } from 'lucide-react'
 import { api, pinProblem, readBackup, PIN_LENGTH, type BackupFile } from '../api'
 import { useAuth } from '../auth/context'
 import { formatDate, type GarageData } from '../data'
@@ -137,10 +137,10 @@ function BackupRow({
       control={
         <div className="set-actions">
           <button type="button" id="backup-download" className="btn ghost" onClick={backup} disabled={busy}>
-            {backingUp ? <Loader2 className="animate-spin" /> : <HardDriveDownload />} {t('settings.backupBtn')}
+            {backingUp ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />} {t('settings.backupBtn')}
           </button>
           <button type="button" id="restore-btn" ref={restoreBtn} className="btn ghost" onClick={() => input.current?.click()} disabled={busy}>
-            {restoring ? <Loader2 className="animate-spin" /> : <Upload />} {t('settings.restoreBtn')}
+            {restoring ? <Loader2 className="animate-spin" /> : <ArrowUpFromLine />} {t('settings.restoreBtn')}
           </button>
           <input ref={input} id="restore-file" type="file" accept="application/json,.json" hidden onChange={pick} />
         </div>
