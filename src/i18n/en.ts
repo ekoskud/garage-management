@@ -39,6 +39,11 @@ export const en = {
   'common.saving': 'Saving…',
   'common.saveChanges': 'Save changes',
 
+  // New version banner (same wording in every suite app)
+  'update.text': 'A new version is available.',
+  'update.reload': 'Update',
+  'update.later': 'Not now',
+
   // Counts
   'count.vehicles': { one: '{count} vehicle', other: '{count} vehicles' },
   'count.entries': { one: '{count} entry', other: '{count} entries' },

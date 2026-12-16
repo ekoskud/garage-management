@@ -26,7 +26,8 @@ async function readBody(req) {
   }
 }
 
-export function createApiHandler(dbPath) {
+/** getBuild: returns the build id of the front end being served (see server.mjs); not available on the dev server. */
+export function createApiHandler(dbPath, getBuild) {
   let db
   const getDb = () => (db ??= store.openDatabase(dbPath))
   const auth = createAuth(getDb)
@@ -45,6 +46,8 @@ export function createApiHandler(dbPath) {
       const done = (extra = {}) => json(res, 200, { ...store.getAll(d), ...extra })
 
       if (resource === 'health') return json(res, 200, { ok: true }), true
+      // Public: open pages compare this with their own id to offer an update.
+      if (resource === 'version' && method === 'GET' && getBuild) return json(res, 200, { build: getBuild() }), true
       // Public runtime settings for the UI. HUB_URL (optional) adds a "Dashboard" link back to a hub page.
       if (resource === 'config' && method === 'GET') return json(res, 200, { hubUrl: process.env.HUB_URL || null }), true
       if (resource === 'auth') return json(res, 200, await auth.handle(id, method, req, () => readBody(req))), true

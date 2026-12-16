@@ -4,7 +4,8 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -60,6 +61,23 @@ test('GET /api/config returns the hub link', async () => {
   assert.equal(res.status, 200)
   assert.equal(res.headers.get('cache-control'), 'no-store')
   assert.deepEqual(await res.json(), { hubUrl: HUB_URL })
+})
+
+test('GET /api/version matches the build id in the page, without a session', async () => {
+  const source = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf8')
+  const build = createHash('sha256').update(source).digest('hex').slice(0, 10)
+  for (const path of ['/api/version', '/garasi/api/version']) {
+    const res = await fetch(base + path)
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await res.json(), { build })
+  }
+  for (const path of ['/', '/index.html', '/some/client/route']) {
+    const res = await fetch(base + path)
+    assert.equal(res.headers.get('cache-control'), 'no-cache')
+    const html = await res.text()
+    assert.deepEqual([...html.matchAll(/<meta name="suite-build" content="([^"]*)"/g)].map((m) => m[1]), [build])
+  }
 })
 
 test('API works under a path prefix', async () => {

@@ -36,6 +36,10 @@ export const id: Messages = {
   'common.saving': 'Menyimpan…',
   'common.saveChanges': 'Simpan perubahan',
 
+  'update.text': 'Versi baru sudah tersedia.',
+  'update.reload': 'Perbarui',
+  'update.later': 'Nanti saja',
+
   'count.vehicles': { other: '{count} kendaraan' },
   'count.entries': { other: '{count} entri' },
   'count.transactions': { other: '{count} transaksi' },

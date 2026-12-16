@@ -109,7 +109,7 @@ npm run build:local      # production build into dist/
 npm test                 # smoke test of the built server (temporary database) and hide-amounts tests
 ```
 
-`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, the path-prefix routing, the session guard, backup and restore, and the SPA fallback. It also renders the pages with amounts hidden and checks that none is left in the HTML.
+`npm test` needs a build (`npm run build:local`) and checks `/api/health`, `/api/config`, `/api/version`, the path-prefix routing, the session guard, backup and restore, and the SPA fallback. It also renders the pages with amounts hidden and checks that none is left in the HTML.
 
 [GitHub Actions](.github/workflows/ci.yml) runs on every push and pull request to `main`: typecheck, build and smoke test on the Node.js version in [`.nvmrc`](.nvmrc), and a Docker build for `linux/amd64` and `linux/arm64` (not pushed). [Dependabot](.github/dependabot.yml) proposes weekly npm, Docker and GitHub Actions updates.
 
